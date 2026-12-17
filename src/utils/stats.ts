@@ -1,0 +1,267 @@
+import type { PartId, Question, QuizMode, StudyState } from '../types/quiz';
+
+export const DAILY_GOAL_QUESTIONS = 10;
+
+export const PART_ORDER: PartId[] = [
+  'vocab',
+  'dialogue',
+  'order',
+  'reading',
+  'listening',
+];
+
+export function toDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function shiftDateKey(dateKey: string, deltaDays: number): string {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() + deltaDays);
+  return toDateKey(date);
+}
+
+export function recordAttempt(
+  state: StudyState,
+  question: Pick<Question, 'id' | 'part'>,
+  isCorrect: boolean,
+  now: Date = new Date(),
+): StudyState {
+  const answeredAt = now.toISOString();
+  const dateKey = toDateKey(now);
+  const prevStat = state.questionStats[question.id];
+
+  const nextStat = {
+    attempts: (prevStat?.attempts ?? 0) + 1,
+    correct: (prevStat?.correct ?? 0) + (isCorrect ? 1 : 0),
+    lastCorrect: isCorrect,
+    lastAnsweredAt: answeredAt,
+  };
+
+  return {
+    ...state,
+    questionStats: {
+      ...state.questionStats,
+      [question.id]: nextStat,
+    },
+    attempts: [
+      ...state.attempts.slice(-499),
+      {
+        questionId: question.id,
+        part: question.part,
+        isCorrect,
+        answeredAt,
+        dateKey,
+      },
+    ],
+    dailyCounts: {
+      ...state.dailyCounts,
+      [dateKey]: (state.dailyCounts[dateKey] ?? 0) + 1,
+    },
+  };
+}
+
+export function recordSession(
+  state: StudyState,
+  mode: QuizMode,
+  label: string,
+  totalCount: number,
+  correctCount: number,
+  now: Date = new Date(),
+): StudyState {
+  const completedAt = now.toISOString();
+  const dateKey = toDateKey(now);
+  const id = `session_${now.getTime()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  return {
+    ...state,
+    sessions: [
+      {
+        id,
+        mode,
+        label,
+        totalCount,
+        correctCount,
+        completedAt,
+        dateKey,
+      },
+      ...state.sessions.slice(0, 49),
+    ],
+  };
+}
+
+export interface PartSummary {
+  part: PartId;
+  totalQuestions: number;
+  attemptedUnique: number;
+  masteredUnique: number;
+  totalAttempts: number;
+  correctAttempts: number;
+  accuracy: number | null;
+}
+
+export interface DailyBarItem {
+  dateKey: string;
+  label: string;
+  count: number;
+  isToday: boolean;
+}
+
+export interface StudySummary {
+  totalAttempts: number;
+  totalCorrect: number;
+  overallAccuracy: number | null;
+  todayCount: number;
+  todayGoalProgress: number;
+  studiedToday: boolean;
+  currentStreak: number;
+  longestStreak: number;
+  weakQuestionCount: number;
+  unansweredCount: number;
+  partSummaries: Record<PartId, PartSummary>;
+  last7Days: DailyBarItem[];
+}
+
+function calculateStreaks(
+  dailyCounts: Record<string, number>,
+  todayKey: string,
+): { currentStreak: number; longestStreak: number; studiedToday: boolean } {
+  const activeDates = Object.entries(dailyCounts)
+    .filter(([, count]) => count > 0)
+    .map(([key]) => key)
+    .sort();
+
+  const studiedToday = (dailyCounts[todayKey] ?? 0) > 0;
+  if (activeDates.length === 0) {
+    return { currentStreak: 0, longestStreak: 0, studiedToday: false };
+  }
+
+  let longestStreak = 0;
+  let run = 0;
+  let prevDateKey: string | null = null;
+
+  for (const key of activeDates) {
+    if (prevDateKey && shiftDateKey(prevDateKey, 1) === key) {
+      run += 1;
+    } else {
+      run = 1;
+    }
+    if (run > longestStreak) {
+      longestStreak = run;
+    }
+    prevDateKey = key;
+  }
+
+  const yesterdayKey = shiftDateKey(todayKey, -1);
+  let cursor = studiedToday
+    ? todayKey
+    : (dailyCounts[yesterdayKey] ?? 0) > 0
+      ? yesterdayKey
+      : null;
+
+  let currentStreak = 0;
+  while (cursor && (dailyCounts[cursor] ?? 0) > 0) {
+    currentStreak += 1;
+    cursor = shiftDateKey(cursor, -1);
+  }
+
+  return { currentStreak, longestStreak, studiedToday };
+}
+
+export function computeStudySummary(
+  state: StudyState,
+  allQuestions: readonly Question[],
+  todayKey: string = toDateKey(),
+): StudySummary {
+  const partMap = {} as Record<PartId, PartSummary>;
+
+  for (const part of PART_ORDER) {
+    partMap[part] = {
+      part,
+      totalQuestions: 0,
+      attemptedUnique: 0,
+      masteredUnique: 0,
+      totalAttempts: 0,
+      correctAttempts: 0,
+      accuracy: null,
+    };
+  }
+
+  let totalAttempts = 0;
+  let totalCorrect = 0;
+  let weakQuestionCount = 0;
+  let unansweredCount = 0;
+
+  for (const q of allQuestions) {
+    const summary = partMap[q.part];
+    summary.totalQuestions += 1;
+
+    const stat = state.questionStats[q.id];
+    if (!stat || stat.attempts === 0) {
+      unansweredCount += 1;
+      continue;
+    }
+
+    summary.attemptedUnique += 1;
+    if (stat.lastCorrect) {
+      summary.masteredUnique += 1;
+    } else {
+      weakQuestionCount += 1;
+    }
+
+    summary.totalAttempts += stat.attempts;
+    summary.correctAttempts += stat.correct;
+    totalAttempts += stat.attempts;
+    totalCorrect += stat.correct;
+  }
+
+  for (const part of PART_ORDER) {
+    const summary = partMap[part];
+    summary.accuracy =
+      summary.totalAttempts > 0
+        ? Math.round((summary.correctAttempts / summary.totalAttempts) * 100)
+        : null;
+  }
+
+  const todayCount = state.dailyCounts[todayKey] ?? 0;
+  const todayGoalProgress = Math.min(
+    100,
+    Math.round((todayCount / DAILY_GOAL_QUESTIONS) * 100),
+  );
+
+  const { currentStreak, longestStreak, studiedToday } = calculateStreaks(
+    state.dailyCounts,
+    todayKey,
+  );
+
+  const last7Days: DailyBarItem[] = [];
+  for (let offset = -6; offset <= 0; offset += 1) {
+    const key = shiftDateKey(todayKey, offset);
+    const [, month, day] = key.split('-').map(Number);
+    last7Days.push({
+      dateKey: key,
+      label: `${month}/${day}`,
+      count: state.dailyCounts[key] ?? 0,
+      isToday: offset === 0,
+    });
+  }
+
+  return {
+    totalAttempts,
+    totalCorrect,
+    overallAccuracy:
+      totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : null,
+    todayCount,
+    todayGoalProgress,
+    studiedToday,
+    currentStreak,
+    longestStreak,
+    weakQuestionCount,
+    unansweredCount,
+    partSummaries: partMap,
+    last7Days,
+  };
+}
