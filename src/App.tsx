@@ -9,6 +9,7 @@ import {
   ALL_QUESTIONS,
   buildMixSessionQuestions,
   buildPartSessionQuestions,
+  buildSetSessionQuestions,
   buildWeakReviewQuestions,
 } from './data';
 import type { Question, QuizMode, StudyState } from './types/quiz';
@@ -39,6 +40,12 @@ function buildQuestionsForRequest(
   }
   if (req.mode === 'review') {
     return buildWeakReviewQuestions(state.questionStats, req.count ?? 10);
+  }
+  if (req.mode === 'set') {
+    return buildSetSessionQuestions(req.setNumber ?? 1, {
+      scope: req.setScope ?? 'all',
+      questionStats: state.questionStats,
+    });
   }
   return buildPartSessionQuestions(req.mode, {
     count: req.count,

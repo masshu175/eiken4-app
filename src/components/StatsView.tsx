@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Award, Calendar, Flame, Trash2 } from 'lucide-react';
-import { PARTS } from '../data';
+import { Award, Calendar, Flame, Layers, Trash2 } from 'lucide-react';
+import { PARTS, QUESTION_SETS } from '../data';
 import type { StudyState } from '../types/quiz';
 import type { StudySummary } from '../utils/stats';
 
@@ -109,6 +109,44 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
             );
           })}
         </div>
+      </section>
+
+      <section className="card stack-sm">
+        <div className="section-heading" style={{ marginTop: 0 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <Layers size={16} color="#2563eb" />
+            回別の進捗・正答率
+          </span>
+        </div>
+
+        {QUESTION_SETS.map((bundle) => {
+          const stat = summary.setSummaries[bundle.info.setNumber];
+          const total = stat?.totalQuestions ?? 0;
+          const attempted = stat?.attemptedUnique ?? 0;
+          const progressPct = total > 0 ? Math.round((attempted / total) * 100) : 0;
+          return (
+            <div key={bundle.info.setNumber} style={{ paddingTop: '6px' }}>
+              <div className="part-meta-row" style={{ marginBottom: '5px', color: '#0f172a' }}>
+                <span>{bundle.info.title}</span>
+                <span>
+                  挑戦 {attempted}/{total}問 ・ 正答率{' '}
+                  {stat?.accuracy !== null && stat?.accuracy !== undefined
+                    ? `${stat.accuracy}%`
+                    : '--'}
+                </span>
+              </div>
+              <div className="mini-progress-track" style={{ height: '9px' }}>
+                <div
+                  className="mini-progress-fill"
+                  style={{
+                    width: `${progressPct}%`,
+                    backgroundColor: '#2563eb',
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       <section className="card stack-sm">

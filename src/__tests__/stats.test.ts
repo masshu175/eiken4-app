@@ -35,6 +35,9 @@ describe('study stats and streak calculations', () => {
     expect(summary.studiedToday).toBe(true);
     expect(summary.partSummaries.vocab.attemptedUnique).toBe(2);
     expect(summary.partSummaries.vocab.accuracy).toBe(67);
+    expect(summary.setSummaries[1].attemptedUnique).toBe(2);
+    expect(summary.setSummaries[1].accuracy).toBe(67);
+    expect(summary.setSummaries[2].totalQuestions).toBe(50);
     expect(summary.last7Days).toHaveLength(7);
     expect(summary.last7Days[6].count).toBe(2);
     expect(summary.last7Days[5].count).toBe(1);

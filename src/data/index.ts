@@ -1,28 +1,75 @@
-import { DIALOGUE_QUESTIONS } from './dialogueQuestions';
-import { LISTENING_QUESTIONS } from './listeningQuestions';
-import { ORDER_QUESTIONS } from './orderQuestions';
+import { DIALOGUE_QUESTIONS as SET1_DIALOGUE } from './dialogueQuestions';
+import { LISTENING_QUESTIONS as SET1_LISTENING } from './listeningQuestions';
+import { ORDER_QUESTIONS as SET1_ORDER } from './orderQuestions';
 import { PART_MAP, PARTS } from './parts';
-import { READING_PASSAGES, READING_QUESTIONS } from './readingPassages';
-import { VOCAB_QUESTIONS } from './vocabQuestions';
+import {
+  READING_PASSAGES as SET1_PASSAGES,
+  READING_QUESTIONS as SET1_READING,
+} from './readingPassages';
+import { VOCAB_QUESTIONS as SET1_VOCAB } from './vocabQuestions';
+import { SET_2 } from './sets/set2';
+import { SET_3 } from './sets/set3';
+import { SET_4 } from './sets/set4';
+import { SET_5 } from './sets/set5';
+import { SET_6 } from './sets/set6';
 import type {
+  DialogueQuestion,
+  ListeningQuestion,
+  OrderQuestion,
   PartId,
   Question,
+  QuestionSetBundle,
   QuestionStat,
   ReadingPassage,
+  ReadingQuestion,
   VocabNote,
+  VocabQuestion,
 } from '../types/quiz';
 import { shuffleArray } from '../utils/shuffle';
 
-export {
-  PARTS,
-  PART_MAP,
-  VOCAB_QUESTIONS,
-  DIALOGUE_QUESTIONS,
-  ORDER_QUESTIONS,
-  READING_PASSAGES,
-  READING_QUESTIONS,
-  LISTENING_QUESTIONS,
+export const SET_1: QuestionSetBundle = {
+  info: {
+    setNumber: 1,
+    title: '第1回',
+    subtitle: '基本表現・日常会話・身近な話題',
+  },
+  vocab: SET1_VOCAB.map((q) => ({ ...q, setNumber: 1 })),
+  dialogue: SET1_DIALOGUE.map((q) => ({ ...q, setNumber: 1 })),
+  order: SET1_ORDER.map((q) => ({ ...q, setNumber: 1 })),
+  passages: SET1_PASSAGES,
+  reading: SET1_READING.map((q) => ({ ...q, setNumber: 1 })),
+  listening: SET1_LISTENING.map((q) => ({ ...q, setNumber: 1 })),
 };
+
+export const QUESTION_SETS: QuestionSetBundle[] = [
+  SET_1,
+  SET_2,
+  SET_3,
+  SET_4,
+  SET_5,
+  SET_6,
+];
+
+export const VOCAB_QUESTIONS: VocabQuestion[] = QUESTION_SETS.flatMap(
+  (s) => s.vocab,
+);
+export const DIALOGUE_QUESTIONS: DialogueQuestion[] = QUESTION_SETS.flatMap(
+  (s) => s.dialogue,
+);
+export const ORDER_QUESTIONS: OrderQuestion[] = QUESTION_SETS.flatMap(
+  (s) => s.order,
+);
+export const READING_PASSAGES: ReadingPassage[] = QUESTION_SETS.flatMap(
+  (s) => s.passages,
+);
+export const READING_QUESTIONS: ReadingQuestion[] = QUESTION_SETS.flatMap(
+  (s) => s.reading,
+);
+export const LISTENING_QUESTIONS: ListeningQuestion[] = QUESTION_SETS.flatMap(
+  (s) => s.listening,
+);
+
+export { PARTS, PART_MAP };
 
 export const ALL_QUESTIONS: Question[] = [
   ...VOCAB_QUESTIONS,
@@ -46,6 +93,62 @@ export function getPassageById(passageId: string): ReadingPassage | undefined {
 
 export function getQuestionsByPart(part: PartId): Question[] {
   return ALL_QUESTIONS.filter((q) => q.part === part);
+}
+
+export function getQuestionsBySet(setNumber: number): Question[] {
+  const bundle = QUESTION_SETS.find((s) => s.info.setNumber === setNumber);
+  if (!bundle) return [];
+  return [
+    ...bundle.vocab,
+    ...bundle.dialogue,
+    ...bundle.order,
+    ...bundle.reading,
+    ...bundle.listening,
+  ];
+}
+
+export type SetSessionScope =
+  | 'all'
+  | 'reading_only'
+  | 'listening_only'
+  | 'weak_or_unanswered';
+
+export function buildSetSessionQuestions(
+  setNumber: number,
+  options: {
+    scope?: SetSessionScope;
+    questionStats?: Record<string, QuestionStat>;
+  } = {},
+): Question[] {
+  const bundle = QUESTION_SETS.find((s) => s.info.setNumber === setNumber);
+  if (!bundle) return [];
+
+  const { scope = 'all', questionStats = {} } = options;
+  const readingParts: Question[] = [
+    ...bundle.vocab,
+    ...bundle.dialogue,
+    ...bundle.order,
+    ...bundle.reading,
+  ];
+
+  if (scope === 'reading_only') {
+    return readingParts;
+  }
+  if (scope === 'listening_only') {
+    return [...bundle.listening];
+  }
+
+  const allInSet: Question[] = [...readingParts, ...bundle.listening];
+
+  if (scope === 'weak_or_unanswered') {
+    const filtered = allInSet.filter((q) => {
+      const stat = questionStats[q.id];
+      return !stat || stat.attempts === 0 || !stat.lastCorrect;
+    });
+    return filtered.length > 0 ? filtered : allInSet;
+  }
+
+  return allInSet;
 }
 
 export interface SessionBuildOptions {
@@ -87,7 +190,6 @@ export function buildPartSessionQuestions(
   const pool = getQuestionsByPart(part);
   const { count, prioritizeWeakOrUnanswered = false, questionStats = {} } = options;
 
-  // 長文読解で全問または複数問出すとき、同じパッセージの問題が連続すると読みやすい
   let ordered: Question[];
   if (part === 'reading' && !prioritizeWeakOrUnanswered && (!count || count >= pool.length)) {
     ordered = [...pool];

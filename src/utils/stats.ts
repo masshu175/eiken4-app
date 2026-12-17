@@ -103,6 +103,19 @@ export interface PartSummary {
   accuracy: number | null;
 }
 
+export interface SetSummary {
+  setNumber: number;
+  totalQuestions: number;
+  readingCount: number;
+  listeningCount: number;
+  attemptedUnique: number;
+  masteredUnique: number;
+  weakOrUnansweredCount: number;
+  totalAttempts: number;
+  correctAttempts: number;
+  accuracy: number | null;
+}
+
 export interface DailyBarItem {
   dateKey: string;
   label: string;
@@ -122,6 +135,7 @@ export interface StudySummary {
   weakQuestionCount: number;
   unansweredCount: number;
   partSummaries: Record<PartId, PartSummary>;
+  setSummaries: Record<number, SetSummary>;
   last7Days: DailyBarItem[];
 }
 
@@ -177,6 +191,7 @@ export function computeStudySummary(
   todayKey: string = toDateKey(),
 ): StudySummary {
   const partMap = {} as Record<PartId, PartSummary>;
+  const setMap: Record<number, SetSummary> = {};
 
   for (const part of PART_ORDER) {
     partMap[part] = {
@@ -199,21 +214,50 @@ export function computeStudySummary(
     const summary = partMap[q.part];
     summary.totalQuestions += 1;
 
+    const setNo = q.setNumber ?? 1;
+    if (!setMap[setNo]) {
+      setMap[setNo] = {
+        setNumber: setNo,
+        totalQuestions: 0,
+        readingCount: 0,
+        listeningCount: 0,
+        attemptedUnique: 0,
+        masteredUnique: 0,
+        weakOrUnansweredCount: 0,
+        totalAttempts: 0,
+        correctAttempts: 0,
+        accuracy: null,
+      };
+    }
+    const setSummary = setMap[setNo];
+    setSummary.totalQuestions += 1;
+    if (q.part === 'listening') {
+      setSummary.listeningCount += 1;
+    } else {
+      setSummary.readingCount += 1;
+    }
+
     const stat = state.questionStats[q.id];
     if (!stat || stat.attempts === 0) {
       unansweredCount += 1;
+      setSummary.weakOrUnansweredCount += 1;
       continue;
     }
 
     summary.attemptedUnique += 1;
+    setSummary.attemptedUnique += 1;
     if (stat.lastCorrect) {
       summary.masteredUnique += 1;
+      setSummary.masteredUnique += 1;
     } else {
       weakQuestionCount += 1;
+      setSummary.weakOrUnansweredCount += 1;
     }
 
     summary.totalAttempts += stat.attempts;
     summary.correctAttempts += stat.correct;
+    setSummary.totalAttempts += stat.attempts;
+    setSummary.correctAttempts += stat.correct;
     totalAttempts += stat.attempts;
     totalCorrect += stat.correct;
   }
@@ -223,6 +267,13 @@ export function computeStudySummary(
     summary.accuracy =
       summary.totalAttempts > 0
         ? Math.round((summary.correctAttempts / summary.totalAttempts) * 100)
+        : null;
+  }
+
+  for (const setSummary of Object.values(setMap)) {
+    setSummary.accuracy =
+      setSummary.totalAttempts > 0
+        ? Math.round((setSummary.correctAttempts / setSummary.totalAttempts) * 100)
         : null;
   }
 
@@ -262,6 +313,7 @@ export function computeStudySummary(
     weakQuestionCount,
     unansweredCount,
     partSummaries: partMap,
+    setSummaries: setMap,
     last7Days,
   };
 }

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Flame,
   Headphones,
+  Layers,
   ListOrdered,
   MessageCircle,
   RotateCcw,
@@ -12,15 +13,17 @@ import {
   Target,
   X,
 } from 'lucide-react';
-import { PARTS } from '../data';
-import type { PartId, PartInfo } from '../types/quiz';
+import { PARTS, QUESTION_SETS, type SetSessionScope } from '../data';
+import type { PartId, PartInfo, QuestionSetBundle, QuizMode } from '../types/quiz';
 import { DAILY_GOAL_QUESTIONS, type StudySummary } from '../utils/stats';
 
 export interface StartSessionRequest {
-  mode: PartId | 'mix' | 'review';
+  mode: QuizMode;
   label: string;
   count?: number;
   prioritizeWeakOrUnanswered?: boolean;
+  setNumber?: number;
+  setScope?: SetSessionScope;
 }
 
 interface HomeViewProps {
@@ -46,10 +49,14 @@ function PartIcon({ partId, color }: { partId: PartId; color: string }) {
 
 export function HomeView({ summary, onStartSession }: HomeViewProps) {
   const [selectedPart, setSelectedPart] = useState<PartInfo | null>(null);
+  const [selectedSet, setSelectedSet] = useState<QuestionSetBundle | null>(null);
 
   const remainingForGoal = Math.max(0, DAILY_GOAL_QUESTIONS - summary.todayCount);
   const selectedPartSummary = selectedPart
     ? summary.partSummaries[selectedPart.id]
+    : null;
+  const selectedSetSummary = selectedSet
+    ? summary.setSummaries[selectedSet.info.setNumber]
     : null;
 
   return (
@@ -59,7 +66,7 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
           <div className="brand-badge">4級</div>
           <div>
             <h1 className="brand-title">英検4級チャレンジ</h1>
-            <p className="brand-sub">大問1〜4＋リスニング対策</p>
+            <p className="brand-sub">全{QUESTION_SETS.length}回・大問1〜4＋リスニング</p>
           </div>
         </div>
         <div
@@ -89,7 +96,13 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
             </strong>
           </div>
         </div>
-        <div className="progress-track" role="progressbar" aria-valuenow={summary.todayGoalProgress} aria-valuemin={0} aria-valuemax={100}>
+        <div
+          className="progress-track"
+          role="progressbar"
+          aria-valuenow={summary.todayGoalProgress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <div
             className="progress-fill"
             style={{ width: `${summary.todayGoalProgress}%` }}
@@ -141,8 +154,59 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
       </section>
 
       <div className="section-heading">
+        <span>回別チャレンジ（全{QUESTION_SETS.length}回）</span>
+        <small>本番形式でまとめて解く</small>
+      </div>
+
+      <section className="set-grid" aria-label="回別一覧">
+        {QUESTION_SETS.map((bundle) => {
+          const stat = summary.setSummaries[bundle.info.setNumber];
+          const total = stat?.totalQuestions ?? 0;
+          const attempted = stat?.attemptedUnique ?? 0;
+          const progressPct = total > 0 ? Math.round((attempted / total) * 100) : 0;
+
+          return (
+            <button
+              key={bundle.info.setNumber}
+              type="button"
+              className="set-card"
+              onClick={() => setSelectedSet(bundle)}
+            >
+              <div className="set-card-head">
+                <span className="set-badge">
+                  <Layers size={13} />
+                  {bundle.info.title}
+                </span>
+                <span className="set-acc">
+                  {stat?.accuracy !== null && stat?.accuracy !== undefined
+                    ? `${stat.accuracy}%`
+                    : '--'}
+                </span>
+              </div>
+              <p className="set-subtitle">{bundle.info.subtitle}</p>
+              <div className="mini-progress-track">
+                <div
+                  className="mini-progress-fill"
+                  style={{
+                    width: `${progressPct}%`,
+                    backgroundColor: '#2563eb',
+                  }}
+                />
+              </div>
+              <div className="set-foot">
+                <span>
+                  挑戦 {attempted}/{total}問
+                </span>
+                <ChevronRight size={15} color="#94a3b8" />
+              </div>
+            </button>
+          );
+        })}
+      </section>
+
+      <div className="section-heading">
         <span>パート別トレーニング</span>
-        <small>タップして出題数を選ぶ</small>
+        <small>苦手なパートを集中対策</small>
       </div>
 
       <section className="stack-sm" aria-label="パート一覧">
@@ -169,7 +233,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                 </div>
                 <div className="part-info">
                   <h2 className="part-title">{part.label}</h2>
-                  <p className="part-subtitle">{part.subtitle}</p>
+                  <p className="part-subtitle">
+                    {part.subtitle}（全{stat.totalQuestions}問）
+                  </p>
                 </div>
                 <ChevronRight size={20} color="#94a3b8" />
               </div>
@@ -198,6 +264,134 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
         })}
       </section>
 
+      {selectedSet && selectedSetSummary && (
+        <div
+          className="sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="set-sheet-title"
+          onClick={() => setSelectedSet(null)}
+        >
+          <div className="sheet-panel stack-md" onClick={(e) => e.stopPropagation()}>
+            <div className="home-header">
+              <div className="brand-wrap">
+                <div
+                  className="part-icon-box"
+                  style={{ backgroundColor: '#eff6ff', color: '#2563eb' }}
+                >
+                  <Layers size={22} />
+                </div>
+                <div>
+                  <h2 id="set-sheet-title" className="part-title">
+                    {selectedSet.info.title} チャレンジ
+                  </h2>
+                  <p className="part-subtitle">{selectedSet.info.subtitle}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="icon-circle-btn"
+                aria-label="閉じる"
+                onClick={() => setSelectedSet(null)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="stack-sm">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const bundle = selectedSet;
+                  setSelectedSet(null);
+                  onStartSession({
+                    mode: 'set',
+                    setNumber: bundle.info.setNumber,
+                    setScope: 'all',
+                    label: `${bundle.info.title}・全問（${selectedSetSummary.totalQuestions}問）`,
+                  });
+                }}
+              >
+                <CheckCircle2 size={18} />
+                <span>全問チャレンジ（大問1〜4＋リスニング・{selectedSetSummary.totalQuestions}問）</span>
+              </button>
+
+              {selectedSetSummary.weakOrUnansweredCount > 0 &&
+                selectedSetSummary.weakOrUnansweredCount < selectedSetSummary.totalQuestions && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      const bundle = selectedSet;
+                      setSelectedSet(null);
+                      onStartSession({
+                        mode: 'set',
+                        setNumber: bundle.info.setNumber,
+                        setScope: 'weak_or_unanswered',
+                        label: `${bundle.info.title}・未解答とにがて`,
+                      });
+                    }}
+                  >
+                    <RotateCcw size={17} />
+                    <span>
+                      未解答・にがて問題だけ（残り{selectedSetSummary.weakOrUnansweredCount}問）
+                    </span>
+                  </button>
+                )}
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const bundle = selectedSet;
+                  setSelectedSet(null);
+                  onStartSession({
+                    mode: 'set',
+                    setNumber: bundle.info.setNumber,
+                    setScope: 'reading_only',
+                    label: `${bundle.info.title}・リーディング（${selectedSetSummary.readingCount}問）`,
+                  });
+                }}
+              >
+                <BookOpenText size={18} />
+                <span>
+                  リーディングのみ（大問1〜4・{selectedSetSummary.readingCount}問）
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const bundle = selectedSet;
+                  setSelectedSet(null);
+                  onStartSession({
+                    mode: 'set',
+                    setNumber: bundle.info.setNumber,
+                    setScope: 'listening_only',
+                    label: `${bundle.info.title}・リスニング（${selectedSetSummary.listeningCount}問）`,
+                  });
+                }}
+              >
+                <Headphones size={18} />
+                <span>
+                  リスニングのみ（{selectedSetSummary.listeningCount}問）
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setSelectedSet(null)}
+              >
+                キャンセル
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {selectedPart && selectedPartSummary && (
         <div
           className="sheet-backdrop"
@@ -222,7 +416,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                   <h2 id="part-sheet-title" className="part-title">
                     {selectedPart.label}
                   </h2>
-                  <p className="part-subtitle">{selectedPart.subtitle}</p>
+                  <p className="part-subtitle">
+                    {selectedPart.subtitle}（全{selectedPartSummary.totalQuestions}問）
+                  </p>
                 </div>
               </div>
               <button
@@ -252,6 +448,24 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
               >
                 <Sparkles size={18} />
                 <span>サクッと5問チャレンジ（未解答・にがて優先）</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const part = selectedPart;
+                  setSelectedPart(null);
+                  onStartSession({
+                    mode: part.id,
+                    label: `${part.shortLabel}（10問）`,
+                    count: 10,
+                    prioritizeWeakOrUnanswered: true,
+                  });
+                }}
+              >
+                <Target size={18} />
+                <span>しっかり10問チャレンジ（未解答・にがて優先）</span>
               </button>
 
               <button

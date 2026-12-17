@@ -1,6 +1,6 @@
 export type PartId = 'vocab' | 'dialogue' | 'order' | 'reading' | 'listening';
 
-export type QuizMode = PartId | 'mix' | 'review';
+export type QuizMode = PartId | 'mix' | 'review' | 'set';
 
 export interface VocabNote {
   word: string;
@@ -11,6 +11,7 @@ export interface VocabNote {
 export interface BaseQuestion {
   id: string;
   part: PartId;
+  setNumber?: number;
   category: string;
   explanation: string;
   translation: string;
@@ -118,6 +119,22 @@ export interface QuestionStat {
   correct: number;
   lastCorrect: boolean;
   lastAnsweredAt: string;
+}
+
+export interface QuestionSetInfo {
+  setNumber: number;
+  title: string;
+  subtitle: string;
+}
+
+export interface QuestionSetBundle {
+  info: QuestionSetInfo;
+  vocab: VocabQuestion[];
+  dialogue: DialogueQuestion[];
+  order: OrderQuestion[];
+  passages: ReadingPassage[];
+  reading: ReadingQuestion[];
+  listening: ListeningQuestion[];
 }
 
 export interface StudyState {
