@@ -3,6 +3,7 @@ import { Award, Calendar, Flame, Layers, Trash2 } from 'lucide-react';
 import { PARTS, QUESTION_SETS } from '../data';
 import type { StudyState } from '../types/quiz';
 import type { StudySummary } from '../utils/stats';
+import { RubyText } from './RubyText';
 
 interface StatsViewProps {
   state: StudyState;
@@ -22,31 +23,44 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
     <div className="stack-md">
       <header className="home-header">
         <div>
-          <h1 className="brand-title">学習のきろく</h1>
+          <h1 className="brand-title">
+            <RubyText text="学習のきろく" />
+          </h1>
           <p className="brand-sub">毎日のつみかさねをチェックしよう</p>
         </div>
       </header>
 
       <section className="stat-grid-3" aria-label="学習サマリー">
         <div className="stat-mini-card">
-          <small>総合正答率</small>
+          <small>
+            <RubyText text="総合正答率" />
+          </small>
           <strong style={{ color: '#2563eb' }}>
             {summary.overallAccuracy !== null ? `${summary.overallAccuracy}%` : '--'}
           </strong>
         </div>
         <div className="stat-mini-card">
-          <small>解いた問題数</small>
+          <small>
+            <RubyText text="解いた問題数" />
+          </small>
           <strong>{summary.totalAttempts}問</strong>
         </div>
         <div className="stat-mini-card">
-          <small>連続学習</small>
-          <strong style={{ color: '#ea580c' }}>
-            {summary.currentStreak}日
-          </strong>
+          <small>
+            <RubyText text="連続学習" />
+          </small>
+          <strong style={{ color: '#ea580c' }}>{summary.currentStreak}日</strong>
         </div>
       </section>
 
-      <section className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <section
+        className="card"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div
             style={{
@@ -63,16 +77,16 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
           </div>
           <div>
             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#64748b' }}>
-              最長連続記録
+              <RubyText text="最長連続記録" />
             </div>
             <div style={{ fontSize: '1.05rem', fontWeight: 900 }}>
-              {summary.longestStreak} 日連続
+              <RubyText text={`${summary.longestStreak} 日連続`} />
             </div>
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b' }}>
-            今日の学習
+            <RubyText text="今日の学習" />
           </div>
           <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0284c7' }}>
             {summary.todayCount} 問
@@ -84,7 +98,7 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
         <div className="section-heading" style={{ marginTop: 0 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <Calendar size={16} color="#2563eb" />
-            直近7日間の学習数
+            <RubyText text="直近7日間の学習数" />
           </span>
           <small>問数</small>
         </div>
@@ -115,7 +129,7 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
         <div className="section-heading" style={{ marginTop: 0 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <Layers size={16} color="#2563eb" />
-            回別の進捗・正答率
+            <RubyText text="回別の進捗・正答率" />
           </span>
         </div>
 
@@ -126,13 +140,19 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
           const progressPct = total > 0 ? Math.round((attempted / total) * 100) : 0;
           return (
             <div key={bundle.info.setNumber} style={{ paddingTop: '6px' }}>
-              <div className="part-meta-row" style={{ marginBottom: '5px', color: '#0f172a' }}>
+              <div
+                className="part-meta-row"
+                style={{ marginBottom: '5px', color: '#0f172a' }}
+              >
                 <span>{bundle.info.title}</span>
                 <span>
-                  挑戦 {attempted}/{total}問 ・ 正答率{' '}
-                  {stat?.accuracy !== null && stat?.accuracy !== undefined
-                    ? `${stat.accuracy}%`
-                    : '--'}
+                  <RubyText
+                    text={`挑戦 ${attempted}/${total}問 ・ 正答率 ${
+                      stat?.accuracy !== null && stat?.accuracy !== undefined
+                        ? `${stat.accuracy}%`
+                        : '--'
+                    }`}
+                  />
                 </span>
               </div>
               <div className="mini-progress-track" style={{ height: '9px' }}>
@@ -153,7 +173,7 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
         <div className="section-heading" style={{ marginTop: 0 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <Award size={16} color="#2563eb" />
-            パート別の正答率・進捗
+            <RubyText text="パート別の正答率・進捗" />
           </span>
         </div>
 
@@ -165,11 +185,19 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
               : 0;
           return (
             <div key={part.id} style={{ paddingTop: '6px' }}>
-              <div className="part-meta-row" style={{ marginBottom: '5px', color: '#0f172a' }}>
-                <span>{part.shortLabel}</span>
+              <div
+                className="part-meta-row"
+                style={{ marginBottom: '5px', color: '#0f172a' }}
+              >
                 <span>
-                  挑戦 {stat.attemptedUnique}/{stat.totalQuestions}問 ・ 正答率{' '}
-                  {stat.accuracy !== null ? `${stat.accuracy}%` : '--'}
+                  <RubyText text={part.shortLabel} />
+                </span>
+                <span>
+                  <RubyText
+                    text={`挑戦 ${stat.attemptedUnique}/${stat.totalQuestions}問 ・ 正答率 ${
+                      stat.accuracy !== null ? `${stat.accuracy}%` : '--'
+                    }`}
+                  />
                 </span>
               </div>
               <div className="mini-progress-track" style={{ height: '9px' }}>
@@ -188,13 +216,17 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
 
       <section className="card stack-sm">
         <div className="section-heading" style={{ marginTop: 0 }}>
-          <span>最近のチャレンジ履歴</span>
-          <small>{state.sessions.length}件</small>
+          <span>
+            <RubyText text="最近のチャレンジ履歴" />
+          </span>
+          <small>
+            <RubyText text={`${state.sessions.length}件`} />
+          </small>
         </div>
 
         {state.sessions.length === 0 ? (
           <p style={{ margin: 0, fontSize: '0.86rem', color: '#64748b' }}>
-            まだ完了したチャレンジがありません。ホームから問題を解いてみよう！
+            <RubyText text="まだ完了したチャレンジがありません。ホームから問題を解いてみよう！" />
           </p>
         ) : (
           <div className="stack-sm">
@@ -218,17 +250,35 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
                 >
                   <div>
                     <div style={{ fontSize: '0.88rem', fontWeight: 800 }}>
-                      {session.label}
+                      <RubyText text={session.label} />
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>
+                    <div
+                      style={{
+                        fontSize: '0.75rem',
+                        color: '#64748b',
+                        fontWeight: 600,
+                      }}
+                    >
                       {session.dateKey}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#2563eb' }}>
+                    <div
+                      style={{
+                        fontSize: '0.92rem',
+                        fontWeight: 800,
+                        color: '#2563eb',
+                      }}
+                    >
                       {session.correctCount}/{session.totalCount}問
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: '#475569', fontWeight: 700 }}>
+                    <div
+                      style={{
+                        fontSize: '0.74rem',
+                        color: '#475569',
+                        fontWeight: 700,
+                      }}
+                    >
                       {rate}%
                     </div>
                   </div>
@@ -247,12 +297,14 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
             onClick={() => setConfirmReset(true)}
           >
             <Trash2 size={17} />
-            <span>学習データをリセットする</span>
+            <span>
+              <RubyText text="学習データをリセットする" />
+            </span>
           </button>
         ) : (
           <div className="stack-sm">
             <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#991b1b' }}>
-              これまでの解答数・連続日数・履歴がすべて消去されます。よろしいですか？
+              <RubyText text="これまでの解答数・連続日数・履歴がすべて消去されます。よろしいですか？" />
             </div>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button
@@ -272,7 +324,7 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
                   setConfirmReset(false);
                 }}
               >
-                リセット確定
+                <RubyText text="リセット確定" />
               </button>
             </div>
           </div>

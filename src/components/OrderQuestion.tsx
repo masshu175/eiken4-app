@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
 import type { OrderQuestion as OrderQuestionType } from '../types/quiz';
 import { buildShuffledWordTiles, type WordTile } from '../utils/shuffle';
+import { RubyText } from './RubyText';
 
 interface OrderQuestionProps {
   question: OrderQuestionType;
@@ -59,7 +60,9 @@ export function OrderQuestion({
 
   return (
     <div className="stack-md">
-      <div className="order-jp-box">{question.japanesePrompt}</div>
+      <div className="order-jp-box">
+        <RubyText text={question.japanesePrompt} />
+      </div>
 
       <div
         className={`order-answer-box ${isComplete ? 'complete' : ''}`}
@@ -71,7 +74,7 @@ export function OrderQuestion({
 
         {selectedTiles.length === 0 ? (
           <span style={{ color: '#94a3b8', fontSize: '0.86rem', fontWeight: 600 }}>
-            下の語句をタップして並べよう
+            <RubyText text="下の語句をタップして並べよう" />
           </span>
         ) : (
           selectedTiles.map((tile) => (

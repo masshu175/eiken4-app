@@ -1,4 +1,4 @@
-const CACHE_NAME = 'eiken4-app-v3';
+const CACHE_NAME = 'eiken4-app-v4';
 const PRECACHE_URLS = [
   './',
   './index.html',

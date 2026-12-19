@@ -1,6 +1,7 @@
 import { ArrowRight, CheckCircle2, Volume2, XCircle } from 'lucide-react';
 import type { Question } from '../types/quiz';
 import { isSpeechSupported, speakText } from '../utils/speech';
+import { RubyText } from './RubyText';
 
 interface ExplanationCardProps {
   question: Question;
@@ -28,12 +29,22 @@ export function ExplanationCard({
     <section className="explanation-card" aria-label="解答の解説">
       <div className={`result-banner ${isCorrect ? 'correct' : 'wrong'}`}>
         {isCorrect ? <CheckCircle2 size={22} /> : <XCircle size={22} />}
-        <span>{isCorrect ? 'せいかい！よくできました！' : 'おしい！解説をチェックしよう'}</span>
+        <span>
+          <RubyText
+            text={
+              isCorrect
+                ? 'せいかい！よくできました！'
+                : 'おしい！解説をチェックしよう'
+            }
+          />
+        </span>
       </div>
 
       <div className="exp-block">
         <div className="exp-block-label">
-          <span>正解の表現・英文</span>
+          <span>
+            <RubyText text="正解の表現・英文" />
+          </span>
           {speechAvailable && (
             <button
               type="button"
@@ -42,40 +53,54 @@ export function ExplanationCard({
               onClick={() => speakText(question.audioSentence)}
             >
               <Volume2 size={14} />
-              <span>発音を聞く</span>
+              <span>
+                <RubyText text="発音を聞く" />
+              </span>
             </button>
           )}
         </div>
         <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0f172a' }}>
           {renderCorrectAnswerText()}
         </div>
-        {question.part !== 'order' && question.audioSentence !== renderCorrectAnswerText() && (
-          <div style={{ fontSize: '0.86rem', color: '#334155', marginTop: '4px' }}>
-            {question.audioSentence}
-          </div>
-        )}
+        {question.part !== 'order' &&
+          question.audioSentence !== renderCorrectAnswerText() && (
+            <div style={{ fontSize: '0.86rem', color: '#334155', marginTop: '4px' }}>
+              {question.audioSentence}
+            </div>
+          )}
       </div>
 
       <div className="exp-block">
         <div className="exp-block-label">
-          <span>和訳</span>
+          <span>
+            <RubyText text="和訳" />
+          </span>
         </div>
-        <div style={{ fontSize: '0.9rem', color: '#1e293b' }}>{question.translation}</div>
+        <div style={{ fontSize: '0.9rem', color: '#1e293b' }}>
+          <RubyText text={question.translation} />
+        </div>
       </div>
 
       <div className="exp-block">
         <div className="exp-block-label">
-          <span>ポイント解説</span>
+          <span>
+            <RubyText text="ポイント解説" />
+          </span>
         </div>
-        <div style={{ fontSize: '0.9rem', color: '#1e293b', lineHeight: 1.6 }}>
-          {question.explanation}
+        <div style={{ fontSize: '0.9rem', color: '#1e293b', lineHeight: 1.8 }}>
+          <RubyText text={question.explanation} />
         </div>
       </div>
 
       {question.part === 'reading' && (
-        <div className="exp-block" style={{ background: '#ecfdf5', borderColor: '#a7f3d0' }}>
+        <div
+          className="exp-block"
+          style={{ background: '#ecfdf5', borderColor: '#a7f3d0' }}
+        >
           <div className="exp-block-label" style={{ color: '#047857' }}>
-            <span>本文の根拠</span>
+            <span>
+              <RubyText text="本文の根拠" />
+            </span>
           </div>
           <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#065f46' }}>
             “{question.evidenceQuote}”
@@ -84,9 +109,14 @@ export function ExplanationCard({
       )}
 
       {question.part === 'listening' && (
-        <div className="exp-block" style={{ background: '#f5f3ff', borderColor: '#ddd6fe' }}>
+        <div
+          className="exp-block"
+          style={{ background: '#f5f3ff', borderColor: '#ddd6fe' }}
+        >
           <div className="exp-block-label" style={{ color: '#6d28d9' }}>
-            <span>リスニング英文スクリプト</span>
+            <span>
+              <RubyText text="リスニング英文スクリプト" />
+            </span>
           </div>
           <div className="stack-sm" style={{ gap: '6px' }}>
             {question.script.map((line, idx) => (
@@ -102,7 +132,9 @@ export function ExplanationCard({
       {question.vocabNotes.length > 0 && (
         <div>
           <div className="exp-block-label" style={{ marginBottom: '8px' }}>
-            <span>重要単語メモ（タップで発音）</span>
+            <span>
+              <RubyText text="重要単語メモ（タップで発音）" />
+            </span>
           </div>
           <div className="vocab-grid">
             {question.vocabNotes.map((note) => (
@@ -114,8 +146,14 @@ export function ExplanationCard({
               >
                 <div>
                   <span className="vocab-word">{note.word}</span>
-                  {note.pos && <span className="pos-tag">{note.pos}</span>}
-                  <div className="vocab-meaning">{note.meaning}</div>
+                  {note.pos && (
+                    <span className="pos-tag">
+                      <RubyText text={note.pos} />
+                    </span>
+                  )}
+                  <div className="vocab-meaning">
+                    <RubyText text={note.meaning} />
+                  </div>
                 </div>
                 {speechAvailable && <Volume2 size={17} color="#2563eb" />}
               </button>
@@ -125,7 +163,9 @@ export function ExplanationCard({
       )}
 
       <button type="button" className="btn btn-primary" onClick={onNext}>
-        <span>{isLastQuestion ? '結果を見る' : 'つぎの問題へ'}</span>
+        <span>
+          <RubyText text={isLastQuestion ? '結果を見る' : 'つぎの問題へ'} />
+        </span>
         <ArrowRight size={19} />
       </button>
     </section>

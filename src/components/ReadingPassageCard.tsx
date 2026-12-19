@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, FileText, Mail, ScrollText, Volume2 } from 'lucide-react';
 import type { ReadingPassage } from '../types/quiz';
 import { isSpeechSupported, speakText, stopSpeech } from '../utils/speech';
+import { RubyText } from './RubyText';
 
 interface ReadingPassageCardProps {
   passage: ReadingPassage;
@@ -52,7 +53,7 @@ export function ReadingPassageCard({
             ) : (
               <ScrollText size={13} />
             )}
-            {kindLabel}
+            <RubyText text={kindLabel} />
           </span>
           <strong
             style={{
@@ -103,7 +104,7 @@ export function ReadingPassageCard({
                 className="btn btn-secondary btn-sm"
                 onClick={() => setShowTranslation((prev) => !prev)}
               >
-                {showTranslation ? '全訳を隠す' : '全文の和訳を見る'}
+                <RubyText text={showTranslation ? '全訳を隠す' : '全文の和訳を見る'} />
               </button>
               {isSpeechSupported() && (
                 <button
@@ -112,7 +113,9 @@ export function ReadingPassageCard({
                   onClick={handleToggleSpeech}
                 >
                   <Volume2 size={15} />
-                  <span>{isSpeaking ? '読み上げ停止' : '本文を聞く'}</span>
+                  <span>
+                    <RubyText text={isSpeaking ? '読み上げ停止' : '本文を聞く'} />
+                  </span>
                 </button>
               )}
             </div>
@@ -121,7 +124,9 @@ export function ReadingPassageCard({
           {showTranslationToggle && showTranslation && (
             <div className="passage-translation">
               {passage.translationParagraphs.map((jp, idx) => (
-                <p key={idx}>{jp}</p>
+                <p key={idx}>
+                  <RubyText text={jp} />
+                </p>
               ))}
             </div>
           )}

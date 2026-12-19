@@ -12,6 +12,7 @@ import {
 import { PART_MAP } from '../data';
 import { isSpeechSupported, speakText } from '../utils/speech';
 import type { QuizAnswerEntry } from './QuizView';
+import { RubyText } from './RubyText';
 
 interface ResultViewProps {
   sessionLabel: string;
@@ -58,26 +59,50 @@ export function ResultView({
         >
           <Award size={30} />
         </div>
-        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#475569', marginTop: '10px' }}>
-          {sessionLabel} おつかれさまでした！
+        <div
+          style={{
+            fontSize: '0.84rem',
+            fontWeight: 700,
+            color: '#475569',
+            marginTop: '10px',
+          }}
+        >
+          <RubyText text={`${sessionLabel} おつかれさまでした！`} />
         </div>
         <div className="result-score">
           {correctCount} / {total} 問
         </div>
         <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0284c7' }}>
-          正答率 {pct}%
+          <RubyText text={`正答率 ${pct}%`} />
         </div>
-        <p style={{ margin: '10px 0 0', fontSize: '0.9rem', fontWeight: 700, color: '#1e293b' }}>
-          {message}
+        <p
+          style={{
+            margin: '10px 0 0',
+            fontSize: '0.9rem',
+            fontWeight: 700,
+            color: '#1e293b',
+          }}
+        >
+          <RubyText text={message} />
         </p>
       </section>
 
       <div style={{ display: 'flex', gap: '10px' }}>
-        <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={onRetry}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={{ flex: 1 }}
+          onClick={onRetry}
+        >
           <RotateCcw size={18} />
           <span>もういちど</span>
         </button>
-        <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={onGoHome}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ flex: 1 }}
+          onClick={onGoHome}
+        >
           <Home size={18} />
           <span>ホームへ</span>
         </button>
@@ -86,7 +111,9 @@ export function ResultView({
       <section className="stack-sm">
         <div className="section-heading">
           <span>今回のふりかえり</span>
-          <small>タップで解説を確認</small>
+          <small>
+            <RubyText text="タップで解説を確認" />
+          </small>
         </div>
 
         {entries.map((entry, idx) => {
@@ -98,7 +125,11 @@ export function ResultView({
               : entry.question.choices[entry.question.correctIndex];
 
           return (
-            <div key={`${entry.question.id}_${idx}`} className="stack-sm" style={{ gap: '6px' }}>
+            <div
+              key={`${entry.question.id}_${idx}`}
+              className="stack-sm"
+              style={{ gap: '6px' }}
+            >
               <button
                 type="button"
                 className="review-row"
@@ -108,15 +139,32 @@ export function ResultView({
                   )
                 }
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    minWidth: 0,
+                  }}
+                >
                   {entry.isCorrect ? (
-                    <CheckCircle2 size={20} color="#10b981" style={{ flexShrink: 0 }} />
+                    <CheckCircle2
+                      size={20}
+                      color="#10b981"
+                      style={{ flexShrink: 0 }}
+                    />
                   ) : (
                     <XCircle size={20} color="#ef4444" style={{ flexShrink: 0 }} />
                   )}
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '0.74rem', fontWeight: 800, color: partInfo.accentColor }}>
-                      Q{idx + 1}・{partInfo.shortLabel}
+                    <div
+                      style={{
+                        fontSize: '0.74rem',
+                        fontWeight: 800,
+                        color: partInfo.accentColor,
+                      }}
+                    >
+                      <RubyText text={`Q${idx + 1}・${partInfo.shortLabel}`} />
                     </div>
                     <div
                       style={{
@@ -132,12 +180,23 @@ export function ResultView({
                     </div>
                   </div>
                 </div>
-                {isOpen ? <ChevronUp size={18} color="#64748b" /> : <ChevronDown size={18} color="#64748b" />}
+                {isOpen ? (
+                  <ChevronUp size={18} color="#64748b" />
+                ) : (
+                  <ChevronDown size={18} color="#64748b" />
+                )}
               </button>
 
               {isOpen && (
                 <div className="card stack-sm" style={{ padding: '14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}
+                  >
                     <strong style={{ fontSize: '0.88rem', color: '#1e3a8a' }}>
                       {entry.question.audioSentence}
                     </strong>
@@ -153,10 +212,18 @@ export function ResultView({
                     )}
                   </div>
                   <div style={{ fontSize: '0.84rem', color: '#475569' }}>
-                    {entry.question.translation}
+                    <RubyText text={entry.question.translation} />
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: '#0f172a', background: '#f8fafc', padding: '10px', borderRadius: '10px' }}>
-                    {entry.question.explanation}
+                  <div
+                    style={{
+                      fontSize: '0.85rem',
+                      color: '#0f172a',
+                      background: '#f8fafc',
+                      padding: '10px',
+                      borderRadius: '10px',
+                    }}
+                  >
+                    <RubyText text={entry.question.explanation} />
                   </div>
                 </div>
               )}

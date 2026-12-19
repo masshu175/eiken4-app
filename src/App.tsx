@@ -5,6 +5,7 @@ import { QuizView, type QuizAnswerEntry } from './components/QuizView';
 import { ResultView } from './components/ResultView';
 import { StatsView } from './components/StatsView';
 import { VocabView } from './components/VocabView';
+import { RubyProvider } from './context/RubyContext';
 import {
   ALL_QUESTIONS,
   buildMixSessionQuestions,
@@ -121,51 +122,53 @@ export function App() {
   const showNav = screen.kind === 'tab';
 
   return (
-    <div className="app-shell">
-      <main className={`main-scroll ${showNav ? '' : 'no-nav'}`}>
-        {screen.kind === 'tab' && screen.tab === 'home' && (
-          <HomeView summary={summary} onStartSession={handleStartSession} />
-        )}
+    <RubyProvider>
+      <div className="app-shell">
+        <main className={`main-scroll ${showNav ? '' : 'no-nav'}`}>
+          {screen.kind === 'tab' && screen.tab === 'home' && (
+            <HomeView summary={summary} onStartSession={handleStartSession} />
+          )}
 
-        {screen.kind === 'tab' && screen.tab === 'stats' && (
-          <StatsView
-            state={studyState}
-            summary={summary}
-            onResetAll={handleResetAll}
-          />
-        )}
+          {screen.kind === 'tab' && screen.tab === 'stats' && (
+            <StatsView
+              state={studyState}
+              summary={summary}
+              onResetAll={handleResetAll}
+            />
+          )}
 
-        {screen.kind === 'tab' && screen.tab === 'vocab' && (
-          <VocabView state={studyState} />
-        )}
+          {screen.kind === 'tab' && screen.tab === 'vocab' && (
+            <VocabView state={studyState} />
+          )}
 
-        {screen.kind === 'quiz' && (
-          <QuizView
-            key={screen.sessionKey}
-            sessionLabel={screen.request.label}
-            questions={screen.questions}
-            onRecordAnswer={handleRecordAnswer}
-            onFinishSession={(entries) =>
-              handleFinishSession(screen.request, entries)
-            }
-            onAbort={() => handleSelectTab('home')}
-          />
-        )}
+          {screen.kind === 'quiz' && (
+            <QuizView
+              key={screen.sessionKey}
+              sessionLabel={screen.request.label}
+              questions={screen.questions}
+              onRecordAnswer={handleRecordAnswer}
+              onFinishSession={(entries) =>
+                handleFinishSession(screen.request, entries)
+              }
+              onAbort={() => handleSelectTab('home')}
+            />
+          )}
 
-        {screen.kind === 'result' && (
-          <ResultView
-            sessionLabel={screen.request.label}
-            entries={screen.entries}
-            onRetry={() => handleStartSession(screen.request)}
-            onGoHome={() => handleSelectTab('home')}
-          />
-        )}
-      </main>
+          {screen.kind === 'result' && (
+            <ResultView
+              sessionLabel={screen.request.label}
+              entries={screen.entries}
+              onRetry={() => handleStartSession(screen.request)}
+              onGoHome={() => handleSelectTab('home')}
+            />
+          )}
+        </main>
 
-      {showNav && (
-        <BottomNav activeTab={screen.tab} onSelect={handleSelectTab} />
-      )}
-    </div>
+        {showNav && (
+          <BottomNav activeTab={screen.tab} onSelect={handleSelectTab} />
+        )}
+      </div>
+    </RubyProvider>
   );
 }
 

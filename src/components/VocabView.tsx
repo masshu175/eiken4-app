@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { Search, Volume2 } from 'lucide-react';
 import { getAllVocabEntries, PART_MAP, PARTS } from '../data';
 import type { PartId, StudyState } from '../types/quiz';
+import { toRubySearchableText } from '../utils/ruby';
 import { isSpeechSupported, speakText } from '../utils/speech';
+import { RubyText } from './RubyText';
 
 interface VocabViewProps {
   state: StudyState;
@@ -34,7 +36,9 @@ export function VocabView({ state }: VocabViewProps) {
       }
       if (normalizedQuery) {
         const hitWord = entry.word.toLowerCase().includes(normalizedQuery);
-        const hitMeaning = entry.meaning.toLowerCase().includes(normalizedQuery);
+        const hitMeaning = toRubySearchableText(entry.meaning).includes(
+          normalizedQuery,
+        );
         return hitWord || hitMeaning;
       }
       return true;
@@ -45,9 +49,13 @@ export function VocabView({ state }: VocabViewProps) {
     <div className="stack-md">
       <header className="home-header">
         <div>
-          <h1 className="brand-title">重要単語メモ</h1>
+          <h1 className="brand-title">
+            <RubyText text="重要単語メモ" />
+          </h1>
           <p className="brand-sub">
-            収録単語 {allEntries.length} 語（学習済み {studiedCount} 語）
+            <RubyText
+              text={`収録単語 ${allEntries.length} 語（学習済み ${studiedCount} 語）`}
+            />
           </p>
         </div>
       </header>
@@ -60,7 +68,7 @@ export function VocabView({ state }: VocabViewProps) {
           className={`segmented-tab ${scope === 'all' ? 'active' : ''}`}
           onClick={() => setScope('all')}
         >
-          すべての単語 ({allEntries.length})
+          <RubyText text={`すべての単語 (${allEntries.length})`} />
         </button>
         <button
           type="button"
@@ -69,7 +77,7 @@ export function VocabView({ state }: VocabViewProps) {
           className={`segmented-tab ${scope === 'studied' ? 'active' : ''}`}
           onClick={() => setScope('studied')}
         >
-          学習済みの単語 ({studiedCount})
+          <RubyText text={`学習済みの単語 (${studiedCount})`} />
         </button>
       </div>
 
@@ -79,7 +87,7 @@ export function VocabView({ state }: VocabViewProps) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="英語または日本語で検索..."
+          placeholder="えいご・ひらがな・漢字でさがす..."
           aria-label="単語を検索"
         />
       </div>
@@ -99,16 +107,23 @@ export function VocabView({ state }: VocabViewProps) {
             className={`filter-pill ${partFilter === part.id ? 'active' : ''}`}
             onClick={() => setPartFilter(part.id)}
           >
-            {part.shortLabel}
+            <RubyText text={part.shortLabel} />
           </button>
         ))}
       </div>
 
       {filteredEntries.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
-          {scope === 'studied' && studiedCount === 0
-            ? 'まだ学習済みの単語がありません。問題を解くとここに単語がたまります！'
-            : '条件に合う単語が見つかりませんでした。'}
+        <div
+          className="card"
+          style={{ textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}
+        >
+          <RubyText
+            text={
+              scope === 'studied' && studiedCount === 0
+                ? 'まだ学習済みの単語がありません。問題を解くとここに単語がたまります！'
+                : '条件に合う単語が見つかりませんでした。'
+            }
+          />
         </div>
       ) : (
         <div className="vocab-grid">
@@ -125,10 +140,14 @@ export function VocabView({ state }: VocabViewProps) {
                 <div style={{ minWidth: 0 }}>
                   <div>
                     <span className="vocab-word">{entry.word}</span>
-                    {entry.pos && <span className="pos-tag">{entry.pos}</span>}
+                    {entry.pos && (
+                      <span className="pos-tag">
+                        <RubyText text={entry.pos} />
+                      </span>
+                    )}
                   </div>
                   <div className="vocab-meaning" style={{ marginTop: '2px' }}>
-                    {entry.meaning}
+                    <RubyText text={entry.meaning} />
                   </div>
                   <div
                     style={{
@@ -138,10 +157,12 @@ export function VocabView({ state }: VocabViewProps) {
                       marginTop: '4px',
                     }}
                   >
-                    {partInfo.shortLabel}
+                    <RubyText text={partInfo.shortLabel} />
                   </div>
                 </div>
-                {speechAvailable && <Volume2 size={18} color="#2563eb" style={{ flexShrink: 0 }} />}
+                {speechAvailable && (
+                  <Volume2 size={18} color="#2563eb" style={{ flexShrink: 0 }} />
+                )}
               </button>
             );
           })}

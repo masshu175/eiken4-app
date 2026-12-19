@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, X, XCircle } from 'lucide-react';
+import { useRuby } from '../context/RubyContext';
 import { getPassageById, PART_MAP } from '../data';
 import type { Question } from '../types/quiz';
 import { stopSpeech } from '../utils/speech';
@@ -7,6 +8,7 @@ import { ExplanationCard } from './ExplanationCard';
 import { ListeningPlayer } from './ListeningPlayer';
 import { OrderQuestion } from './OrderQuestion';
 import { ReadingPassageCard } from './ReadingPassageCard';
+import { RubyText } from './RubyText';
 
 export interface QuizAnswerEntry {
   question: Question;
@@ -44,6 +46,7 @@ export function QuizView({
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [orderCorrect, setOrderCorrect] = useState<boolean | null>(null);
   const [entries, setEntries] = useState<QuizAnswerEntry[]>([]);
+  const { showRuby, toggleRuby } = useRuby();
 
   const currentQuestion = questions[currentIndex];
   if (!currentQuestion) return null;
@@ -59,7 +62,9 @@ export function QuizView({
       ? Boolean(orderCorrect)
       : selectedChoice === currentQuestion.correctIndex;
 
-  const progressPct = Math.round(((currentIndex + (isAnswered ? 1 : 0)) / questions.length) * 100);
+  const progressPct = Math.round(
+    ((currentIndex + (isAnswered ? 1 : 0)) / questions.length) * 100,
+  );
 
   const handleSelectChoice = (choiceIdx: number) => {
     if (isAnswered || currentQuestion.part === 'order') return;
@@ -112,8 +117,10 @@ export function QuizView({
 
         <div className="quiz-progress-wrap">
           <div className="quiz-progress-meta">
-            <span>{sessionLabel}</span>
-            <span>
+            <span className="quiz-progress-label">
+              <RubyText text={sessionLabel} />
+            </span>
+            <span className="quiz-progress-count">
               {currentIndex + 1} / {questions.length}
             </span>
           </div>
@@ -121,6 +128,16 @@ export function QuizView({
             <div style={{ width: `${progressPct}%` }} />
           </div>
         </div>
+
+        <button
+          type="button"
+          className={`ruby-toggle-btn ${showRuby ? 'active' : ''}`}
+          onClick={toggleRuby}
+          aria-pressed={showRuby}
+          title="フリガナの表示を切り替えます"
+        >
+          <span>ふりがな</span>
+        </button>
       </div>
 
       {currentQuestion.part === 'reading' && readingPassage && (
@@ -136,7 +153,14 @@ export function QuizView({
       )}
 
       <section className="card stack-md" aria-label="問題">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+          }}
+        >
           <span
             className="part-tag"
             style={{
@@ -144,10 +168,10 @@ export function QuizView({
               color: partInfo.accentColor,
             }}
           >
-            {partInfo.shortLabel}
+            <RubyText text={partInfo.shortLabel} />
           </span>
           <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b' }}>
-            {currentQuestion.category}
+            <RubyText text={currentQuestion.category} />
           </span>
         </div>
 
@@ -182,7 +206,9 @@ export function QuizView({
 
         {currentQuestion.part === 'listening' && (
           <p className="question-prompt" style={{ marginTop: 0 }}>
-            {currentQuestion.questionText ?? '音声の最後に続く最も適切な返答を選びましょう。'}
+            {currentQuestion.questionText ?? (
+              <RubyText text="音声の最後に続く最も適切な返答を選びましょう。" />
+            )}
           </p>
         )}
 

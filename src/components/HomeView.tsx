@@ -13,9 +13,11 @@ import {
   Target,
   X,
 } from 'lucide-react';
+import { useRuby } from '../context/RubyContext';
 import { PARTS, QUESTION_SETS, type SetSessionScope } from '../data';
 import type { PartId, PartInfo, QuestionSetBundle, QuizMode } from '../types/quiz';
 import { DAILY_GOAL_QUESTIONS, type StudySummary } from '../utils/stats';
+import { RubyText } from './RubyText';
 
 export interface StartSessionRequest {
   mode: QuizMode;
@@ -50,6 +52,7 @@ function PartIcon({ partId, color }: { partId: PartId; color: string }) {
 export function HomeView({ summary, onStartSession }: HomeViewProps) {
   const [selectedPart, setSelectedPart] = useState<PartInfo | null>(null);
   const [selectedSet, setSelectedSet] = useState<QuestionSetBundle | null>(null);
+  const { showRuby, toggleRuby } = useRuby();
 
   const remainingForGoal = Math.max(0, DAILY_GOAL_QUESTIONS - summary.todayCount);
   const selectedPartSummary = selectedPart
@@ -65,16 +68,33 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
         <div className="brand-wrap">
           <div className="brand-badge">4級</div>
           <div>
-            <h1 className="brand-title">英検4級チャレンジ</h1>
-            <p className="brand-sub">全{QUESTION_SETS.length}回・大問1〜4＋リスニング</p>
+            <h1 className="brand-title">
+              <RubyText text="英検4級チャレンジ" />
+            </h1>
+            <p className="brand-sub">
+              <RubyText text={`全${QUESTION_SETS.length}回・大問1〜4＋リスニング`} />
+            </p>
           </div>
         </div>
-        <div
-          className={`streak-pill ${summary.currentStreak > 0 ? 'active' : ''}`}
-          title="連続学習日数"
-        >
-          <Flame size={16} />
-          <span>{summary.currentStreak}日連続</span>
+        <div className="header-badges">
+          <button
+            type="button"
+            className={`ruby-toggle-btn ${showRuby ? 'active' : ''}`}
+            onClick={toggleRuby}
+            aria-pressed={showRuby}
+            title="フリガナの表示を切り替えます"
+          >
+            <span>ふりがな {showRuby ? 'ON' : 'OFF'}</span>
+          </button>
+          <div
+            className={`streak-pill ${summary.currentStreak > 0 ? 'active' : ''}`}
+            title="連続学習日数"
+          >
+            <Flame size={15} />
+            <span>
+              <RubyText text={`${summary.currentStreak}日連続`} />
+            </span>
+          </div>
         </div>
       </header>
 
@@ -83,14 +103,18 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
           <div>
             <div className="hero-label">
               <Target size={15} />
-              <span>今日の目標（1日10問）</span>
+              <span>
+                <RubyText text="今日の目標（1日10問）" />
+              </span>
             </div>
             <div className="hero-count">
               {summary.todayCount} <span>/ {DAILY_GOAL_QUESTIONS} 問</span>
             </div>
           </div>
           <div className="hero-accuracy-chip">
-            <small>総合正答率</small>
+            <small>
+              <RubyText text="総合正答率" />
+            </small>
             <strong>
               {summary.overallAccuracy !== null ? `${summary.overallAccuracy}%` : '--'}
             </strong>
@@ -109,9 +133,13 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
           />
         </div>
         <p className="hero-hint">
-          {remainingForGoal === 0
-            ? '今日の目標クリア！この調子でどんどん解いてみよう！'
-            : `目標まであと ${remainingForGoal} 問！スキマ時間でチャレンジしよう。`}
+          <RubyText
+            text={
+              remainingForGoal === 0
+                ? '今日の目標クリア！この調子でどんどん解いてみよう！'
+                : `目標まであと ${remainingForGoal} 問！スキマ時間でチャレンジしよう。`
+            }
+          />
         </p>
       </section>
 
@@ -148,14 +176,20 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
             }
           >
             <RotateCcw size={18} />
-            <span>にがて復習（{summary.weakQuestionCount}）</span>
+            <span>
+              <RubyText text={`にがて復習（${summary.weakQuestionCount}）`} />
+            </span>
           </button>
         )}
       </section>
 
       <div className="section-heading">
-        <span>回別チャレンジ（全{QUESTION_SETS.length}回）</span>
-        <small>本番形式でまとめて解く</small>
+        <span>
+          <RubyText text={`回別チャレンジ（全${QUESTION_SETS.length}回）`} />
+        </span>
+        <small>
+          <RubyText text="本番形式でまとめて解く" />
+        </small>
       </div>
 
       <section className="set-grid" aria-label="回別一覧">
@@ -183,7 +217,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                     : '--'}
                 </span>
               </div>
-              <p className="set-subtitle">{bundle.info.subtitle}</p>
+              <p className="set-subtitle">
+                <RubyText text={bundle.info.subtitle} />
+              </p>
               <div className="mini-progress-track">
                 <div
                   className="mini-progress-fill"
@@ -195,7 +231,7 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
               </div>
               <div className="set-foot">
                 <span>
-                  挑戦 {attempted}/{total}問
+                  <RubyText text={`挑戦 ${attempted}/${total}問`} />
                 </span>
                 <ChevronRight size={15} color="#94a3b8" />
               </div>
@@ -206,7 +242,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
 
       <div className="section-heading">
         <span>パート別トレーニング</span>
-        <small>苦手なパートを集中対策</small>
+        <small>
+          <RubyText text="にがてなパートを集中対策" />
+        </small>
       </div>
 
       <section className="stack-sm" aria-label="パート一覧">
@@ -232,19 +270,23 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                   <PartIcon partId={part.id} color={part.accentColor} />
                 </div>
                 <div className="part-info">
-                  <h2 className="part-title">{part.label}</h2>
+                  <h2 className="part-title">
+                    <RubyText text={part.label} />
+                  </h2>
                   <p className="part-subtitle">
-                    {part.subtitle}（全{stat.totalQuestions}問）
+                    <RubyText text={`${part.subtitle}（全${stat.totalQuestions}問）`} />
                   </p>
                 </div>
                 <ChevronRight size={20} color="#94a3b8" />
               </div>
 
-              <p className="part-desc">{part.description}</p>
+              <p className="part-desc">
+                <RubyText text={part.description} />
+              </p>
 
               <div className="part-meta-row">
                 <span>
-                  挑戦 {stat.attemptedUnique}/{stat.totalQuestions}問
+                  <RubyText text={`挑戦 ${stat.attemptedUnique}/${stat.totalQuestions}問`} />
                 </span>
                 <div className="mini-progress-track">
                   <div
@@ -256,7 +298,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                   />
                 </div>
                 <span>
-                  正答率 {stat.accuracy !== null ? `${stat.accuracy}%` : '--'}
+                  <RubyText
+                    text={`正答率 ${stat.accuracy !== null ? `${stat.accuracy}%` : '--'}`}
+                  />
                 </span>
               </div>
             </button>
@@ -285,7 +329,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                   <h2 id="set-sheet-title" className="part-title">
                     {selectedSet.info.title} チャレンジ
                   </h2>
-                  <p className="part-subtitle">{selectedSet.info.subtitle}</p>
+                  <p className="part-subtitle">
+                    <RubyText text={selectedSet.info.subtitle} />
+                  </p>
                 </div>
               </div>
               <button
@@ -314,11 +360,16 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                 }}
               >
                 <CheckCircle2 size={18} />
-                <span>全問チャレンジ（大問1〜4＋リスニング・{selectedSetSummary.totalQuestions}問）</span>
+                <span>
+                  <RubyText
+                    text={`全問チャレンジ（大問1〜4＋リスニング・${selectedSetSummary.totalQuestions}問）`}
+                  />
+                </span>
               </button>
 
               {selectedSetSummary.weakOrUnansweredCount > 0 &&
-                selectedSetSummary.weakOrUnansweredCount < selectedSetSummary.totalQuestions && (
+                selectedSetSummary.weakOrUnansweredCount <
+                  selectedSetSummary.totalQuestions && (
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -335,7 +386,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                   >
                     <RotateCcw size={17} />
                     <span>
-                      未解答・にがて問題だけ（残り{selectedSetSummary.weakOrUnansweredCount}問）
+                      <RubyText
+                        text={`未解答・にがて問題だけ（残り${selectedSetSummary.weakOrUnansweredCount}問）`}
+                      />
                     </span>
                   </button>
                 )}
@@ -414,10 +467,12 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                 </div>
                 <div>
                   <h2 id="part-sheet-title" className="part-title">
-                    {selectedPart.label}
+                    <RubyText text={selectedPart.label} />
                   </h2>
                   <p className="part-subtitle">
-                    {selectedPart.subtitle}（全{selectedPartSummary.totalQuestions}問）
+                    <RubyText
+                      text={`${selectedPart.subtitle}（全${selectedPartSummary.totalQuestions}問）`}
+                    />
                   </p>
                 </div>
               </div>
@@ -447,7 +502,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                 }}
               >
                 <Sparkles size={18} />
-                <span>サクッと5問チャレンジ（未解答・にがて優先）</span>
+                <span>
+                  <RubyText text="サクッと5問チャレンジ（未解答・にがて優先）" />
+                </span>
               </button>
 
               <button
@@ -465,7 +522,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                 }}
               >
                 <Target size={18} />
-                <span>しっかり10問チャレンジ（未解答・にがて優先）</span>
+                <span>
+                  <RubyText text="しっかり10問チャレンジ（未解答・にがて優先）" />
+                </span>
               </button>
 
               <button
@@ -482,7 +541,9 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
                 }}
               >
                 <CheckCircle2 size={18} />
-                <span>全{selectedPartSummary.totalQuestions}問まとめて挑戦</span>
+                <span>
+                  <RubyText text={`全${selectedPartSummary.totalQuestions}問まとめて挑戦`} />
+                </span>
               </button>
 
               <button

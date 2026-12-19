@@ -1,4 +1,5 @@
 import { BarChart3, BookOpen, Home } from 'lucide-react';
+import { RubyText } from './RubyText';
 
 export type MainTab = 'home' | 'stats' | 'vocab';
 
@@ -35,7 +36,9 @@ export function BottomNav({ activeTab, onSelect }: BottomNavProps) {
         aria-current={activeTab === 'vocab' ? 'page' : undefined}
       >
         <BookOpen size={22} />
-        <span>単語メモ</span>
+        <span>
+          <RubyText text="単語メモ" />
+        </span>
       </button>
     </nav>
   );
