@@ -1,17 +1,28 @@
 import { useState } from 'react';
-import { Award, Calendar, Flame, Layers, Trash2 } from 'lucide-react';
+import { Award, Calendar, Flame, Layers, Trash2, Trophy } from 'lucide-react';
 import { PARTS, QUESTION_SETS } from '../data';
 import type { StudyState } from '../types/quiz';
+import { BADGE_DEFINITIONS, type LevelInfo } from '../utils/motivation';
 import type { StudySummary } from '../utils/stats';
+import { BadgeGrid } from './BadgeGrid';
+import { MascotAvatar } from './MascotAvatar';
 import { RubyText } from './RubyText';
 
 interface StatsViewProps {
   state: StudyState;
   summary: StudySummary;
+  levelInfo: LevelInfo;
+  unlockedBadgeIds: string[];
   onResetAll: () => void;
 }
 
-export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
+export function StatsView({
+  state,
+  summary,
+  levelInfo,
+  unlockedBadgeIds,
+  onResetAll,
+}: StatsViewProps) {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const maxDailyCount = Math.max(
@@ -24,11 +35,48 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
       <header className="home-header">
         <div>
           <h1 className="brand-title">
-            <RubyText text="学習のきろく" />
+            <RubyText text="学習のきろく・ごほうび" />
           </h1>
-          <p className="brand-sub">毎日のつみかさねをチェックしよう</p>
+          <p className="brand-sub">毎日のつみかさねとバッジをチェックしよう</p>
         </div>
       </header>
+
+      <section className="mascot-card" aria-label="ふくまるの成長">
+        <div className="mascot-top">
+          <MascotAvatar stage={levelInfo.stage} mood="happy" size={68} />
+          <div className="mascot-meta">
+            <div className="level-row">
+              <span className="level-pill">Lv.{levelInfo.level}</span>
+              <span className="title-badge">
+                <RubyText text={levelInfo.title} />
+              </span>
+            </div>
+            <div className="xp-bar-track">
+              <div
+                className="xp-bar-fill"
+                style={{ width: `${levelInfo.progressPct}%` }}
+              />
+            </div>
+            <div className="xp-caption">
+              <span>合計 {levelInfo.totalXp} XP</span>
+              <span>つぎまであと {levelInfo.remainingXp} XP</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card stack-sm">
+        <div className="section-heading" style={{ marginTop: 0 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <Trophy size={16} color="#d97706" />
+            <span>ごほうびバッジ</span>
+          </span>
+          <small>
+            {unlockedBadgeIds.length} / {BADGE_DEFINITIONS.length}
+          </small>
+        </div>
+        <BadgeGrid unlockedBadgeIds={unlockedBadgeIds} />
+      </section>
 
       <section className="stat-grid-3" aria-label="学習サマリー">
         <div className="stat-mini-card">
@@ -86,10 +134,10 @@ export function StatsView({ state, summary, onResetAll }: StatsViewProps) {
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b' }}>
-            <RubyText text="今日の学習" />
+            <RubyText text="最大コンボ" />
           </div>
-          <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0284c7' }}>
-            {summary.todayCount} 問
+          <div style={{ fontSize: '1rem', fontWeight: 800, color: '#ea580c' }}>
+            {state.bestCombo ?? 0} れんぞく
           </div>
         </div>
       </section>

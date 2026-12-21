@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { CheckCircle2, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Flame, Volume2, VolumeX, X, XCircle } from 'lucide-react';
 import { useRuby } from '../context/RubyContext';
+import { useSound } from '../context/SoundContext';
 import { getPassageById, PART_MAP } from '../data';
 import type { Question } from '../types/quiz';
+import { calcAttemptXp, type MascotStage } from '../utils/motivation';
+import { playCorrectSound, playWrongSound } from '../utils/sound';
 import { stopSpeech } from '../utils/speech';
+import { ConfettiBurst } from './ConfettiBurst';
 import { ExplanationCard } from './ExplanationCard';
 import { ListeningPlayer } from './ListeningPlayer';
 import { OrderQuestion } from './OrderQuestion';
@@ -18,6 +22,7 @@ export interface QuizAnswerEntry {
 interface QuizViewProps {
   sessionLabel: string;
   questions: Question[];
+  mascotStage: MascotStage;
   onRecordAnswer: (question: Question, isCorrect: boolean) => void;
   onFinishSession: (entries: QuizAnswerEntry[]) => void;
   onAbort: () => void;
@@ -38,6 +43,7 @@ function renderPromptWithBlank(prompt: string) {
 export function QuizView({
   sessionLabel,
   questions,
+  mascotStage,
   onRecordAnswer,
   onFinishSession,
   onAbort,
@@ -46,7 +52,12 @@ export function QuizView({
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [orderCorrect, setOrderCorrect] = useState<boolean | null>(null);
   const [entries, setEntries] = useState<QuizAnswerEntry[]>([]);
+  const [sessionCombo, setSessionCombo] = useState(0);
+  const [lastEarnedXp, setLastEarnedXp] = useState(0);
+  const [confettiKey, setConfettiKey] = useState(0);
+
   const { showRuby, toggleRuby } = useRuby();
+  const { soundEnabled, toggleSound } = useSound();
 
   const currentQuestion = questions[currentIndex];
   if (!currentQuestion) return null;
@@ -66,19 +77,34 @@ export function QuizView({
     ((currentIndex + (isAnswered ? 1 : 0)) / questions.length) * 100,
   );
 
+  const applyAnswerResult = (isCorrect: boolean) => {
+    const nextCombo = isCorrect ? sessionCombo + 1 : 0;
+    const earnedXp = calcAttemptXp(isCorrect, nextCombo);
+
+    setSessionCombo(nextCombo);
+    setLastEarnedXp(earnedXp);
+    setEntries((prev) => [...prev, { question: currentQuestion, isCorrect }]);
+    onRecordAnswer(currentQuestion, isCorrect);
+
+    if (isCorrect) {
+      playCorrectSound(nextCombo, soundEnabled);
+      setConfettiKey((k) => k + 1);
+    } else {
+      playWrongSound(soundEnabled);
+    }
+  };
+
   const handleSelectChoice = (choiceIdx: number) => {
     if (isAnswered || currentQuestion.part === 'order') return;
     const isCorrect = choiceIdx === currentQuestion.correctIndex;
     setSelectedChoice(choiceIdx);
-    setEntries((prev) => [...prev, { question: currentQuestion, isCorrect }]);
-    onRecordAnswer(currentQuestion, isCorrect);
+    applyAnswerResult(isCorrect);
   };
 
   const handleOrderSubmit = (isCorrect: boolean) => {
     if (isAnswered) return;
     setOrderCorrect(isCorrect);
-    setEntries((prev) => [...prev, { question: currentQuestion, isCorrect }]);
-    onRecordAnswer(currentQuestion, isCorrect);
+    applyAnswerResult(isCorrect);
   };
 
   const handleNext = () => {
@@ -105,6 +131,11 @@ export function QuizView({
 
   return (
     <div className="stack-md">
+      <ConfettiBurst
+        active={isAnswered && currentIsCorrect && confettiKey > 0}
+        seedKey={confettiKey}
+      />
+
       <div className="quiz-topbar">
         <button
           type="button"
@@ -129,16 +160,45 @@ export function QuizView({
           </div>
         </div>
 
-        <button
-          type="button"
-          className={`ruby-toggle-btn ${showRuby ? 'active' : ''}`}
-          onClick={toggleRuby}
-          aria-pressed={showRuby}
-          title="フリガナの表示を切り替えます"
-        >
-          <span>ふりがな</span>
-        </button>
+        <div className="header-toggles-row">
+          <button
+            type="button"
+            className={`sound-toggle-btn ${soundEnabled ? 'active' : ''}`}
+            onClick={toggleSound}
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? '効果音オン' : '効果音オフ'}
+            title={soundEnabled ? '効果音 ON' : '効果音 OFF'}
+          >
+            {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+          </button>
+          <button
+            type="button"
+            className={`ruby-toggle-btn ${showRuby ? 'active' : ''}`}
+            onClick={toggleRuby}
+            aria-pressed={showRuby}
+            title="フリガナの表示を切り替えます"
+          >
+            <span>ふりがな</span>
+          </button>
+        </div>
       </div>
+
+      {sessionCombo >= 2 && (
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <span className="combo-banner">
+            <Flame size={15} />
+            <span>
+              <RubyText
+                text={
+                  sessionCombo >= 5
+                    ? `${sessionCombo}れんぞく正解！フィーバー中！`
+                    : `${sessionCombo}れんぞく正解中！`
+                }
+              />
+            </span>
+          </span>
+        </div>
+      )}
 
       {currentQuestion.part === 'reading' && readingPassage && (
         <ReadingPassageCard
@@ -262,6 +322,9 @@ export function QuizView({
         <ExplanationCard
           question={currentQuestion}
           isCorrect={currentIsCorrect}
+          combo={sessionCombo}
+          earnedXp={lastEarnedXp}
+          mascotStage={mascotStage}
           isLastQuestion={currentIndex + 1 >= questions.length}
           onNext={handleNext}
         />

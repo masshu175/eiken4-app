@@ -1,11 +1,16 @@
 import { ArrowRight, CheckCircle2, Volume2, XCircle } from 'lucide-react';
 import type { Question } from '../types/quiz';
+import { getAnswerCheer, type MascotStage } from '../utils/motivation';
 import { isSpeechSupported, speakText } from '../utils/speech';
+import { MascotAvatar } from './MascotAvatar';
 import { RubyText } from './RubyText';
 
 interface ExplanationCardProps {
   question: Question;
   isCorrect: boolean;
+  combo: number;
+  earnedXp: number;
+  mascotStage: MascotStage;
   isLastQuestion: boolean;
   onNext: () => void;
 }
@@ -13,6 +18,9 @@ interface ExplanationCardProps {
 export function ExplanationCard({
   question,
   isCorrect,
+  combo,
+  earnedXp,
+  mascotStage,
   isLastQuestion,
   onNext,
 }: ExplanationCardProps) {
@@ -25,19 +33,24 @@ export function ExplanationCard({
     return question.choices[question.correctIndex];
   };
 
+  const cheerText = getAnswerCheer(isCorrect, combo, earnedXp);
+
   return (
     <section className="explanation-card" aria-label="解答の解説">
       <div className={`result-banner ${isCorrect ? 'correct' : 'wrong'}`}>
-        {isCorrect ? <CheckCircle2 size={22} /> : <XCircle size={22} />}
-        <span>
-          <RubyText
-            text={
-              isCorrect
-                ? 'せいかい！よくできました！'
-                : 'おしい！解説をチェックしよう'
-            }
-          />
-        </span>
+        <MascotAvatar
+          stage={mascotStage}
+          mood={isCorrect ? 'happy' : 'cheer'}
+          size={44}
+        />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {isCorrect ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
+            <span style={{ fontSize: '0.92rem' }}>
+              <RubyText text={cheerText} />
+            </span>
+          </div>
+        </div>
       </div>
 
       <div className="exp-block">
@@ -87,7 +100,7 @@ export function ExplanationCard({
             <RubyText text="ポイント解説" />
           </span>
         </div>
-        <div style={{ fontSize: '0.9rem', color: '#1e293b', lineHeight: 1.8 }}>
+        <div style={{ fontSize: '0.9rem', color: '#1e293b', lineHeight: 1.85 }}>
           <RubyText text={question.explanation} />
         </div>
       </div>

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
+import { useSound } from '../context/SoundContext';
 import type { OrderQuestion as OrderQuestionType } from '../types/quiz';
 import { buildShuffledWordTiles, type WordTile } from '../utils/shuffle';
+import { playTapSound } from '../utils/sound';
 import { RubyText } from './RubyText';
 
 interface OrderQuestionProps {
@@ -20,6 +22,7 @@ export function OrderQuestion({
     [question.id, question.words],
   );
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const { soundEnabled } = useSound();
 
   const selectedTiles: WordTile[] = selectedIds
     .map((id) => bankTiles.find((tile) => tile.id === id))
@@ -30,11 +33,13 @@ export function OrderQuestion({
   const handleToggleBankTile = (tileId: number) => {
     if (isSubmitted) return;
     if (selectedIds.includes(tileId)) return;
+    playTapSound(soundEnabled);
     setSelectedIds((prev) => [...prev, tileId]);
   };
 
   const handleRemoveSelected = (tileId: number) => {
     if (isSubmitted) return;
+    playTapSound(soundEnabled);
     setSelectedIds((prev) => prev.filter((id) => id !== tileId));
   };
 

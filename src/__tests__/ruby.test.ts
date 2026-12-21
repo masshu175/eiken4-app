@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_QUESTIONS, PARTS, QUESTION_SETS, READING_PASSAGES } from '../data';
 import {
+  BADGE_DEFINITIONS,
+  getAnswerCheer,
+  getHomeMascotSpeech,
+  getLevelInfo,
+} from '../utils/motivation';
+import { computeStudySummary } from '../utils/stats';
+import { createInitialStudyState } from '../utils/storage';
+import {
   findUncoveredGrade4Kanji,
   GRADE_1_TO_3_KANJI,
   parseRubySegments,
@@ -96,6 +104,7 @@ describe('Grade 3 ruby (furigana) engine', () => {
     const uiSamples = [
       '英検4級チャレンジ',
       '今日の目標（1日10問）',
+      'きょうのスター目標（1日10問）',
       '総合正答率',
       '回別チャレンジ',
       '本番形式でまとめて解く',
@@ -115,6 +124,19 @@ describe('Grade 3 ruby (furigana) engine', () => {
       'リセット確定',
       '音声の最後に続く最も適切な返答を選びましょう。',
       'お使いのブラウザは音声読み上げに非対応のため、スクリプトを表示しています',
+      'パーフェクト！すごい集中力だよ！ふくまるも大よろこび！',
+      'すばらしい！合格ラインにしっかり届いているよ！',
+      '今の称号：「えいごたまご」（アイテム：たまごぼうし）',
+      '新しいごほうびバッジをゲット！',
+      getAnswerCheer(true, 1, 10),
+      getAnswerCheer(true, 3, 14),
+      getAnswerCheer(true, 5, 18),
+      getAnswerCheer(false, 0, 3),
+      getHomeMascotSpeech(
+        computeStudySummary(createInitialStudyState(), ALL_QUESTIONS),
+        getLevelInfo(0),
+      ),
+      ...BADGE_DEFINITIONS.flatMap((b) => [b.name, b.description]),
     ];
     uiSamples.forEach((txt, i) => checkText(`ui:${i}`, txt));
 

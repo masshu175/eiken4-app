@@ -1,4 +1,5 @@
 import type { PartId, Question, QuizMode, StudyState } from '../types/quiz';
+import { calcAttemptXp, calcSessionBonusXp } from './motivation';
 
 export const DAILY_GOAL_QUESTIONS = 10;
 
@@ -41,6 +42,10 @@ export function recordAttempt(
     lastAnsweredAt: answeredAt,
   };
 
+  const nextCombo = isCorrect ? (state.currentCombo ?? 0) + 1 : 0;
+  const nextBestCombo = Math.max(state.bestCombo ?? 0, nextCombo);
+  const gainedXp = calcAttemptXp(isCorrect, nextCombo);
+
   return {
     ...state,
     questionStats: {
@@ -61,6 +66,9 @@ export function recordAttempt(
       ...state.dailyCounts,
       [dateKey]: (state.dailyCounts[dateKey] ?? 0) + 1,
     },
+    xp: (state.xp ?? 0) + gainedXp,
+    currentCombo: nextCombo,
+    bestCombo: nextBestCombo,
   };
 }
 
@@ -76,6 +84,8 @@ export function recordSession(
   const dateKey = toDateKey(now);
   const id = `session_${now.getTime()}_${Math.random().toString(36).slice(2, 7)}`;
 
+  const bonusXp = calcSessionBonusXp(totalCount, correctCount);
+
   return {
     ...state,
     sessions: [
@@ -90,6 +100,7 @@ export function recordSession(
       },
       ...state.sessions.slice(0, 49),
     ],
+    xp: (state.xp ?? 0) + bonusXp,
   };
 }
 

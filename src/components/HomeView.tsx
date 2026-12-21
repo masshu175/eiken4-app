@@ -11,13 +11,24 @@ import {
   RotateCcw,
   Sparkles,
   Target,
+  Trophy,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useRuby } from '../context/RubyContext';
+import { useSound } from '../context/SoundContext';
 import { PARTS, QUESTION_SETS, type SetSessionScope } from '../data';
 import type { PartId, PartInfo, QuestionSetBundle, QuizMode } from '../types/quiz';
+import {
+  BADGE_DEFINITIONS,
+  getHomeMascotSpeech,
+  type LevelInfo,
+} from '../utils/motivation';
 import { DAILY_GOAL_QUESTIONS, type StudySummary } from '../utils/stats';
+import { MascotAvatar } from './MascotAvatar';
 import { RubyText } from './RubyText';
+import { StarStampBar } from './StarStampBar';
 
 export interface StartSessionRequest {
   mode: QuizMode;
@@ -30,7 +41,10 @@ export interface StartSessionRequest {
 
 interface HomeViewProps {
   summary: StudySummary;
+  levelInfo: LevelInfo;
+  unlockedBadgeIds: string[];
   onStartSession: (req: StartSessionRequest) => void;
+  onOpenBadges: () => void;
 }
 
 function PartIcon({ partId, color }: { partId: PartId; color: string }) {
@@ -49,10 +63,17 @@ function PartIcon({ partId, color }: { partId: PartId; color: string }) {
   }
 }
 
-export function HomeView({ summary, onStartSession }: HomeViewProps) {
+export function HomeView({
+  summary,
+  levelInfo,
+  unlockedBadgeIds,
+  onStartSession,
+  onOpenBadges,
+}: HomeViewProps) {
   const [selectedPart, setSelectedPart] = useState<PartInfo | null>(null);
   const [selectedSet, setSelectedSet] = useState<QuestionSetBundle | null>(null);
   const { showRuby, toggleRuby } = useRuby();
+  const { soundEnabled, toggleSound } = useSound();
 
   const remainingForGoal = Math.max(0, DAILY_GOAL_QUESTIONS - summary.todayCount);
   const selectedPartSummary = selectedPart
@@ -61,6 +82,8 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
   const selectedSetSummary = selectedSet
     ? summary.setSummaries[selectedSet.info.setNumber]
     : null;
+
+  const mascotSpeech = getHomeMascotSpeech(summary, levelInfo);
 
   return (
     <div className="stack-md">
@@ -77,15 +100,6 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
           </div>
         </div>
         <div className="header-badges">
-          <button
-            type="button"
-            className={`ruby-toggle-btn ${showRuby ? 'active' : ''}`}
-            onClick={toggleRuby}
-            aria-pressed={showRuby}
-            title="フリガナの表示を切り替えます"
-          >
-            <span>ふりがな {showRuby ? 'ON' : 'OFF'}</span>
-          </button>
           <div
             className={`streak-pill ${summary.currentStreak > 0 ? 'active' : ''}`}
             title="連続学習日数"
@@ -95,8 +109,68 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
               <RubyText text={`${summary.currentStreak}日連続`} />
             </span>
           </div>
+          <div className="header-toggles-row">
+            <button
+              type="button"
+              className={`sound-toggle-btn ${soundEnabled ? 'active' : ''}`}
+              onClick={toggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? '効果音オン' : '効果音オフ'}
+              title={soundEnabled ? '効果音 ON' : '効果音 OFF'}
+            >
+              {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+            </button>
+            <button
+              type="button"
+              className={`ruby-toggle-btn ${showRuby ? 'active' : ''}`}
+              onClick={toggleRuby}
+              aria-pressed={showRuby}
+              title="フリガナの表示を切り替えます"
+            >
+              <span>ふりがな {showRuby ? 'ON' : 'OFF'}</span>
+            </button>
+          </div>
         </div>
       </header>
+
+      <section className="mascot-card" aria-label="おうえんキャラ ふくまる">
+        <div className="mascot-top">
+          <MascotAvatar
+            stage={levelInfo.stage}
+            mood={summary.todayCount >= DAILY_GOAL_QUESTIONS ? 'happy' : 'normal'}
+            size={72}
+          />
+          <div className="mascot-meta">
+            <div className="level-row">
+              <span className="level-pill">Lv.{levelInfo.level}</span>
+              <span className="title-badge">
+                <RubyText text={levelInfo.title} />
+              </span>
+            </div>
+            <div
+              className="xp-bar-track"
+              role="progressbar"
+              aria-valuenow={levelInfo.progressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="xp-bar-fill"
+                style={{ width: `${levelInfo.progressPct}%` }}
+              />
+            </div>
+            <div className="xp-caption">
+              <span>
+                <RubyText text={`アイテム：${levelInfo.itemName}`} />
+              </span>
+              <span>あと {levelInfo.remainingXp} XP</span>
+            </div>
+          </div>
+        </div>
+        <div className="speech-bubble">
+          <RubyText text={mascotSpeech} />
+        </div>
+      </section>
 
       <section className="hero-goal-card" aria-label="今日の学習目標">
         <div className="hero-top">
@@ -104,7 +178,7 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
             <div className="hero-label">
               <Target size={15} />
               <span>
-                <RubyText text="今日の目標（1日10問）" />
+                <RubyText text="きょうのスター目標（1日10問）" />
               </span>
             </div>
             <div className="hero-count">
@@ -120,28 +194,38 @@ export function HomeView({ summary, onStartSession }: HomeViewProps) {
             </strong>
           </div>
         </div>
-        <div
-          className="progress-track"
-          role="progressbar"
-          aria-valuenow={summary.todayGoalProgress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div
-            className="progress-fill"
-            style={{ width: `${summary.todayGoalProgress}%` }}
-          />
-        </div>
+
+        <StarStampBar todayCount={summary.todayCount} />
+
         <p className="hero-hint">
           <RubyText
             text={
               remainingForGoal === 0
-                ? '今日の目標クリア！この調子でどんどん解いてみよう！'
-                : `目標まであと ${remainingForGoal} 問！スキマ時間でチャレンジしよう。`
+                ? 'きょうの星ぜんぶクリア！すごいぞ！もっとチャレンジしよう！'
+                : `あと ${remainingForGoal} 問で星がぜんぶ光るよ！スキマ時間でやってみよう。`
             }
           />
         </p>
       </section>
+
+      <button
+        type="button"
+        className="badge-shortcut-btn"
+        onClick={onOpenBadges}
+      >
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <Trophy size={18} color="#d97706" />
+          <span>
+            <RubyText
+              text={`ごほうびバッジ ${unlockedBadgeIds.length} / ${BADGE_DEFINITIONS.length} こゲット！`}
+            />
+          </span>
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '0.78rem' }}>
+          <span>みる</span>
+          <ChevronRight size={16} />
+        </span>
+      </button>
 
       <section
         className={`quick-actions-grid ${

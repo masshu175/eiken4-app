@@ -143,4 +143,8 @@ export interface StudyState {
   attempts: AttemptRecord[];
   sessions: SessionRecord[];
   dailyCounts: Record<string, number>;
+  xp?: number;
+  currentCombo?: number;
+  bestCombo?: number;
+  unlockedBadgeIds?: string[];
 }

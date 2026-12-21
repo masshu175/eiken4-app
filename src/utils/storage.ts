@@ -9,6 +9,10 @@ export function createInitialStudyState(): StudyState {
     attempts: [],
     sessions: [],
     dailyCounts: {},
+    xp: 0,
+    currentCombo: 0,
+    bestCombo: 0,
+    unlockedBadgeIds: [],
   };
 }
 
@@ -44,6 +48,13 @@ export function loadStudyState(storage: Storage | undefined = getDefaultStorage(
         parsed.dailyCounts && typeof parsed.dailyCounts === 'object'
           ? parsed.dailyCounts
           : {},
+      xp: typeof parsed.xp === 'number' ? parsed.xp : undefined,
+      currentCombo:
+        typeof parsed.currentCombo === 'number' ? parsed.currentCombo : 0,
+      bestCombo: typeof parsed.bestCombo === 'number' ? parsed.bestCombo : 0,
+      unlockedBadgeIds: Array.isArray(parsed.unlockedBadgeIds)
+        ? parsed.unlockedBadgeIds.filter((x): x is string => typeof x === 'string')
+        : [],
     };
   } catch {
     return createInitialStudyState();
