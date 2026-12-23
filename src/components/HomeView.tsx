@@ -18,8 +18,23 @@ import {
 } from 'lucide-react';
 import { useRuby } from '../context/RubyContext';
 import { useSound } from '../context/SoundContext';
-import { PARTS, QUESTION_SETS, type SetSessionScope } from '../data';
-import type { PartId, PartInfo, QuestionSetBundle, QuizMode } from '../types/quiz';
+import {
+  LISTENING_MOCKS,
+  LISTENING_SUBTYPE_INFOS,
+  PARTS,
+  QUESTION_SETS,
+  type ListeningMockScope,
+  type ListeningSubTypeInfo,
+  type SetSessionScope,
+} from '../data';
+import type {
+  ListeningMockBundle,
+  ListeningSubType,
+  PartId,
+  PartInfo,
+  QuestionSetBundle,
+  QuizMode,
+} from '../types/quiz';
 import {
   BADGE_DEFINITIONS,
   getHomeMascotSpeech,
@@ -37,6 +52,9 @@ export interface StartSessionRequest {
   prioritizeWeakOrUnanswered?: boolean;
   setNumber?: number;
   setScope?: SetSessionScope;
+  listeningMockNumber?: number;
+  listeningMockScope?: ListeningMockScope;
+  listeningSubType?: ListeningSubType;
 }
 
 interface HomeViewProps {
@@ -72,6 +90,10 @@ export function HomeView({
 }: HomeViewProps) {
   const [selectedPart, setSelectedPart] = useState<PartInfo | null>(null);
   const [selectedSet, setSelectedSet] = useState<QuestionSetBundle | null>(null);
+  const [selectedListeningMock, setSelectedListeningMock] =
+    useState<ListeningMockBundle | null>(null);
+  const [selectedListeningSub, setSelectedListeningSub] =
+    useState<ListeningSubTypeInfo | null>(null);
   const { showRuby, toggleRuby } = useRuby();
   const { soundEnabled, toggleSound } = useSound();
 
@@ -81,6 +103,12 @@ export function HomeView({
     : null;
   const selectedSetSummary = selectedSet
     ? summary.setSummaries[selectedSet.info.setNumber]
+    : null;
+  const selectedListeningMockSummary = selectedListeningMock
+    ? summary.listeningMockSummaries[selectedListeningMock.mockNumber]
+    : null;
+  const selectedListeningSubSummary = selectedListeningSub
+    ? summary.listeningSubTypeSummaries[selectedListeningSub.subType]
     : null;
 
   const mascotSpeech = getHomeMascotSpeech(summary, levelInfo);
@@ -268,6 +296,92 @@ export function HomeView({
       </section>
 
       <div className="section-heading">
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          <Headphones size={16} color="#7c3aed" />
+          <RubyText text={`リスニング30問 本番模試（全${LISTENING_MOCKS.length}回）`} />
+        </span>
+        <small>
+          <RubyText text="第1〜3部ぜんぶ収録" />
+        </small>
+      </div>
+
+      <section className="stack-sm" aria-label="リスニング本番模試一覧">
+        {LISTENING_MOCKS.map((mock) => {
+          const stat = summary.listeningMockSummaries[mock.mockNumber];
+          const total = stat?.totalQuestions ?? mock.questions.length;
+          const attempted = stat?.attemptedUnique ?? 0;
+          const progressPct = total > 0 ? Math.round((attempted / total) * 100) : 0;
+
+          return (
+            <button
+              key={mock.mockNumber}
+              type="button"
+              className="listening-mock-card"
+              onClick={() => setSelectedListeningMock(mock)}
+            >
+              <div className="set-card-head">
+                <span className="listening-badge">
+                  <Headphones size={13} />
+                  <RubyText text={mock.title} />
+                </span>
+                <span className="set-acc">
+                  <RubyText
+                    text={`正答率 ${
+                      stat?.accuracy !== null && stat?.accuracy !== undefined
+                        ? `${stat.accuracy}%`
+                        : '--'
+                    }`}
+                  />
+                </span>
+              </div>
+              <p className="part-desc" style={{ fontSize: '0.8rem' }}>
+                <RubyText text={mock.subtitle} />
+              </p>
+              <div className="part-meta-row">
+                <span>
+                  <RubyText text={`挑戦 ${attempted}/${total}問`} />
+                </span>
+                <div className="mini-progress-track">
+                  <div
+                    className="mini-progress-fill"
+                    style={{
+                      width: `${progressPct}%`,
+                      backgroundColor: '#8b5cf6',
+                    }}
+                  />
+                </div>
+                <ChevronRight size={16} color="#8b5cf6" />
+              </div>
+            </button>
+          );
+        })}
+
+        <div className="listening-sub-grid" aria-label="リスニング部別トレーニング">
+          {LISTENING_SUBTYPE_INFOS.map((info) => {
+            const subStat = summary.listeningSubTypeSummaries[info.subType];
+            return (
+              <button
+                key={info.subType}
+                type="button"
+                className="listening-sub-card"
+                onClick={() => setSelectedListeningSub(info)}
+              >
+                <span className="listening-sub-title">
+                  <RubyText text={info.shortLabel} />
+                </span>
+                <span className="listening-sub-count">
+                  全{subStat.totalQuestions}問
+                </span>
+                <span className="listening-sub-count" style={{ color: '#7c3aed' }}>
+                  {subStat.accuracy !== null ? `${subStat.accuracy}%` : '--'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="section-heading">
         <span>
           <RubyText text={`回別チャレンジ（全${QUESTION_SETS.length}回）`} />
         </span>
@@ -391,6 +505,256 @@ export function HomeView({
           );
         })}
       </section>
+
+      {selectedListeningMock && selectedListeningMockSummary && (
+        <div
+          className="sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="listening-mock-sheet-title"
+          onClick={() => setSelectedListeningMock(null)}
+        >
+          <div className="sheet-panel stack-md" onClick={(e) => e.stopPropagation()}>
+            <div className="home-header">
+              <div className="brand-wrap">
+                <div
+                  className="part-icon-box"
+                  style={{ backgroundColor: '#f5f3ff', color: '#7c3aed' }}
+                >
+                  <Headphones size={22} />
+                </div>
+                <div>
+                  <h2 id="listening-mock-sheet-title" className="part-title">
+                    <RubyText text={selectedListeningMock.title} />
+                  </h2>
+                  <p className="part-subtitle">
+                    <RubyText text={selectedListeningMock.subtitle} />
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="icon-circle-btn"
+                aria-label="閉じる"
+                onClick={() => setSelectedListeningMock(null)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="stack-sm">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const mock = selectedListeningMock;
+                  setSelectedListeningMock(null);
+                  onStartSession({
+                    mode: 'listening_mock',
+                    listeningMockNumber: mock.mockNumber,
+                    listeningMockScope: 'all',
+                    label: `${mock.title}（30問）`,
+                  });
+                }}
+              >
+                <CheckCircle2 size={18} />
+                <span>
+                  <RubyText
+                    text={`本番そのまま30問チャレンジ（第1〜3部）`}
+                  />
+                </span>
+              </button>
+
+              {selectedListeningMockSummary.weakOrUnansweredCount > 0 &&
+                selectedListeningMockSummary.weakOrUnansweredCount <
+                  selectedListeningMockSummary.totalQuestions && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      const mock = selectedListeningMock;
+                      setSelectedListeningMock(null);
+                      onStartSession({
+                        mode: 'listening_mock',
+                        listeningMockNumber: mock.mockNumber,
+                        listeningMockScope: 'weak_or_unanswered',
+                        label: `${mock.title}・未解答とにがて`,
+                      });
+                    }}
+                  >
+                    <RotateCcw size={17} />
+                    <span>
+                      <RubyText
+                        text={`未解答・にがて問題だけ（残り${selectedListeningMockSummary.weakOrUnansweredCount}問）`}
+                      />
+                    </span>
+                  </button>
+                )}
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const mock = selectedListeningMock;
+                  setSelectedListeningMock(null);
+                  onStartSession({
+                    mode: 'listening_mock',
+                    listeningMockNumber: mock.mockNumber,
+                    listeningMockScope: 'response',
+                    label: `${mock.title}・第1部（10問）`,
+                  });
+                }}
+              >
+                <Headphones size={17} />
+                <span>
+                  <RubyText text="第1部だけ解く（会話の応答・10問）" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const mock = selectedListeningMock;
+                  setSelectedListeningMock(null);
+                  onStartSession({
+                    mode: 'listening_mock',
+                    listeningMockNumber: mock.mockNumber,
+                    listeningMockScope: 'dialogue_qa',
+                    label: `${mock.title}・第2部（10問）`,
+                  });
+                }}
+              >
+                <Headphones size={17} />
+                <span>
+                  <RubyText text="第2部だけ解く（会話の質問・10問）" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const mock = selectedListeningMock;
+                  setSelectedListeningMock(null);
+                  onStartSession({
+                    mode: 'listening_mock',
+                    listeningMockNumber: mock.mockNumber,
+                    listeningMockScope: 'monologue_qa',
+                    label: `${mock.title}・第3部（10問）`,
+                  });
+                }}
+              >
+                <Headphones size={17} />
+                <span>
+                  <RubyText text="第3部だけ解く（短い話の質問・10問）" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setSelectedListeningMock(null)}
+              >
+                キャンセル
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedListeningSub && selectedListeningSubSummary && (
+        <div
+          className="sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="listening-sub-sheet-title"
+          onClick={() => setSelectedListeningSub(null)}
+        >
+          <div className="sheet-panel stack-md" onClick={(e) => e.stopPropagation()}>
+            <div className="home-header">
+              <div className="brand-wrap">
+                <div
+                  className="part-icon-box"
+                  style={{ backgroundColor: '#f5f3ff', color: '#7c3aed' }}
+                >
+                  <Headphones size={22} />
+                </div>
+                <div>
+                  <h2 id="listening-sub-sheet-title" className="part-title">
+                    <RubyText text={selectedListeningSub.label} />
+                  </h2>
+                  <p className="part-subtitle">
+                    <RubyText
+                      text={`${selectedListeningSub.description}（全${selectedListeningSubSummary.totalQuestions}問）`}
+                    />
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="icon-circle-btn"
+                aria-label="閉じる"
+                onClick={() => setSelectedListeningSub(null)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="stack-sm">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const info = selectedListeningSub;
+                  setSelectedListeningSub(null);
+                  onStartSession({
+                    mode: 'listening_sub',
+                    listeningSubType: info.subType,
+                    count: 5,
+                    prioritizeWeakOrUnanswered: true,
+                    label: `${info.shortLabel}（5問）`,
+                  });
+                }}
+              >
+                <Sparkles size={18} />
+                <span>
+                  <RubyText text="サクッと5問チャレンジ（未解答・にがて優先）" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const info = selectedListeningSub;
+                  setSelectedListeningSub(null);
+                  onStartSession({
+                    mode: 'listening_sub',
+                    listeningSubType: info.subType,
+                    count: 10,
+                    prioritizeWeakOrUnanswered: true,
+                    label: `${info.shortLabel}（10問）`,
+                  });
+                }}
+              >
+                <Target size={18} />
+                <span>
+                  <RubyText text="本番サイズ10問チャレンジ（未解答・にがて優先）" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setSelectedListeningSub(null)}
+              >
+                キャンセル
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {selectedSet && selectedSetSummary && (
         <div

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_QUESTIONS, PARTS, QUESTION_SETS, READING_PASSAGES } from '../data';
+import {
+  ALL_QUESTIONS,
+  LISTENING_MOCKS,
+  LISTENING_SUBTYPE_INFOS,
+  PARTS,
+  QUESTION_SETS,
+  READING_PASSAGES,
+} from '../data';
 import {
   BADGE_DEFINITIONS,
   getAnswerCheer,
@@ -78,6 +85,17 @@ describe('Grade 3 ruby (furigana) engine', () => {
     for (const bundle of QUESTION_SETS) {
       checkText(`set:${bundle.info.setNumber}:title`, bundle.info.title);
       checkText(`set:${bundle.info.setNumber}:sub`, bundle.info.subtitle);
+    }
+
+    for (const mock of LISTENING_MOCKS) {
+      checkText(`lmock:${mock.mockNumber}:title`, mock.title);
+      checkText(`lmock:${mock.mockNumber}:sub`, mock.subtitle);
+    }
+
+    for (const info of LISTENING_SUBTYPE_INFOS) {
+      checkText(`lsub:${info.subType}:label`, info.label);
+      checkText(`lsub:${info.subType}:short`, info.shortLabel);
+      checkText(`lsub:${info.subType}:desc`, info.description);
     }
 
     for (const passage of READING_PASSAGES) {

@@ -1,5 +1,8 @@
 import { DIALOGUE_QUESTIONS as SET1_DIALOGUE } from './dialogueQuestions';
 import { LISTENING_QUESTIONS as SET1_LISTENING } from './listeningQuestions';
+import { LISTENING_MOCK_1 } from './listening/mock1';
+import { LISTENING_MOCK_2 } from './listening/mock2';
+import { LISTENING_MOCK_3 } from './listening/mock3';
 import { ORDER_QUESTIONS as SET1_ORDER } from './orderQuestions';
 import { PART_MAP, PARTS } from './parts';
 import {
@@ -14,7 +17,9 @@ import { SET_5 } from './sets/set5';
 import { SET_6 } from './sets/set6';
 import type {
   DialogueQuestion,
+  ListeningMockBundle,
   ListeningQuestion,
+  ListeningSubType,
   OrderQuestion,
   PartId,
   Question,
@@ -50,6 +55,40 @@ export const QUESTION_SETS: QuestionSetBundle[] = [
   SET_6,
 ];
 
+export const LISTENING_MOCKS: ListeningMockBundle[] = [
+  LISTENING_MOCK_1,
+  LISTENING_MOCK_2,
+  LISTENING_MOCK_3,
+];
+
+export interface ListeningSubTypeInfo {
+  subType: ListeningSubType;
+  label: string;
+  shortLabel: string;
+  description: string;
+}
+
+export const LISTENING_SUBTYPE_INFOS: ListeningSubTypeInfo[] = [
+  {
+    subType: 'response',
+    label: '第1部・会話の応答',
+    shortLabel: '第1部 応答',
+    description: '会話を聞いて、つづく返事を3つから選ぶ',
+  },
+  {
+    subType: 'dialogue_qa',
+    label: '第2部・会話の質問',
+    shortLabel: '第2部 会話',
+    description: '2人の会話と質問を聞いて4つから選ぶ',
+  },
+  {
+    subType: 'monologue_qa',
+    label: '第3部・短い話',
+    shortLabel: '第3部 短い話',
+    description: 'お知らせや短い話を聞いて4つから選ぶ',
+  },
+];
+
 export const VOCAB_QUESTIONS: VocabQuestion[] = QUESTION_SETS.flatMap(
   (s) => s.vocab,
 );
@@ -65,9 +104,10 @@ export const READING_PASSAGES: ReadingPassage[] = QUESTION_SETS.flatMap(
 export const READING_QUESTIONS: ReadingQuestion[] = QUESTION_SETS.flatMap(
   (s) => s.reading,
 );
-export const LISTENING_QUESTIONS: ListeningQuestion[] = QUESTION_SETS.flatMap(
-  (s) => s.listening,
-);
+export const LISTENING_QUESTIONS: ListeningQuestion[] = [
+  ...QUESTION_SETS.flatMap((s) => s.listening),
+  ...LISTENING_MOCKS.flatMap((m) => m.questions),
+];
 
 export { PARTS, PART_MAP };
 
@@ -151,6 +191,60 @@ export function buildSetSessionQuestions(
   return allInSet;
 }
 
+export type ListeningMockScope =
+  | 'all'
+  | 'response'
+  | 'dialogue_qa'
+  | 'monologue_qa'
+  | 'weak_or_unanswered';
+
+export function buildListeningMockQuestions(
+  mockNumber: number,
+  options: {
+    scope?: ListeningMockScope;
+    questionStats?: Record<string, QuestionStat>;
+  } = {},
+): ListeningQuestion[] {
+  const bundle = LISTENING_MOCKS.find((m) => m.mockNumber === mockNumber);
+  if (!bundle) return [];
+
+  const { scope = 'all', questionStats = {} } = options;
+
+  if (
+    scope === 'response' ||
+    scope === 'dialogue_qa' ||
+    scope === 'monologue_qa'
+  ) {
+    return bundle.questions.filter((q) => q.subType === scope);
+  }
+
+  if (scope === 'weak_or_unanswered') {
+    const filtered = bundle.questions.filter((q) => {
+      const stat = questionStats[q.id];
+      return !stat || stat.attempts === 0 || !stat.lastCorrect;
+    });
+    return filtered.length > 0 ? filtered : [...bundle.questions];
+  }
+
+  return [...bundle.questions];
+}
+
+export function buildListeningSubTypeQuestions(
+  subType: ListeningSubType,
+  options: SessionBuildOptions = {},
+): ListeningQuestion[] {
+  const pool = LISTENING_QUESTIONS.filter((q) => q.subType === subType);
+  const { count, prioritizeWeakOrUnanswered = true, questionStats = {} } = options;
+  const ordered = prioritizeWeakOrUnanswered
+    ? (sortByPriority(pool, questionStats) as ListeningQuestion[])
+    : shuffleArray(pool);
+
+  if (typeof count === 'number' && count > 0 && count < ordered.length) {
+    return ordered.slice(0, count);
+  }
+  return ordered;
+}
+
 export interface SessionBuildOptions {
   count?: number;
   prioritizeWeakOrUnanswered?: boolean;
@@ -191,7 +285,11 @@ export function buildPartSessionQuestions(
   const { count, prioritizeWeakOrUnanswered = false, questionStats = {} } = options;
 
   let ordered: Question[];
-  if (part === 'reading' && !prioritizeWeakOrUnanswered && (!count || count >= pool.length)) {
+  if (
+    part === 'reading' &&
+    !prioritizeWeakOrUnanswered &&
+    (!count || count >= pool.length)
+  ) {
     ordered = [...pool];
   } else if (prioritizeWeakOrUnanswered) {
     ordered = sortByPriority(pool, questionStats);

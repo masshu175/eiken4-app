@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { Award, Calendar, Flame, Layers, Trash2, Trophy } from 'lucide-react';
-import { PARTS, QUESTION_SETS } from '../data';
+import {
+  Award,
+  Calendar,
+  Flame,
+  Headphones,
+  Layers,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
+import { LISTENING_MOCKS, PARTS, QUESTION_SETS } from '../data';
 import type { StudyState } from '../types/quiz';
 import { BADGE_DEFINITIONS, type LevelInfo } from '../utils/motivation';
 import type { StudySummary } from '../utils/stats';
@@ -171,6 +179,52 @@ export function StatsView({
             );
           })}
         </div>
+      </section>
+
+      <section className="card stack-sm">
+        <div className="section-heading" style={{ marginTop: 0 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <Headphones size={16} color="#7c3aed" />
+            <RubyText text="リスニング本番模試の進捗・正答率" />
+          </span>
+        </div>
+
+        {LISTENING_MOCKS.map((mock) => {
+          const stat = summary.listeningMockSummaries[mock.mockNumber];
+          const total = stat?.totalQuestions ?? mock.questions.length;
+          const attempted = stat?.attemptedUnique ?? 0;
+          const progressPct = total > 0 ? Math.round((attempted / total) * 100) : 0;
+          return (
+            <div key={mock.mockNumber} style={{ paddingTop: '6px' }}>
+              <div
+                className="part-meta-row"
+                style={{ marginBottom: '5px', color: '#0f172a' }}
+              >
+                <span>
+                  <RubyText text={mock.title} />
+                </span>
+                <span>
+                  <RubyText
+                    text={`挑戦 ${attempted}/${total}問 ・ 正答率 ${
+                      stat?.accuracy !== null && stat?.accuracy !== undefined
+                        ? `${stat.accuracy}%`
+                        : '--'
+                    }`}
+                  />
+                </span>
+              </div>
+              <div className="mini-progress-track" style={{ height: '9px' }}>
+                <div
+                  className="mini-progress-fill"
+                  style={{
+                    width: `${progressPct}%`,
+                    backgroundColor: '#8b5cf6',
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       <section className="card stack-sm">

@@ -1,6 +1,14 @@
 export type PartId = 'vocab' | 'dialogue' | 'order' | 'reading' | 'listening';
 
-export type QuizMode = PartId | 'mix' | 'review' | 'set';
+export type QuizMode =
+  | PartId
+  | 'mix'
+  | 'review'
+  | 'set'
+  | 'listening_mock'
+  | 'listening_sub';
+
+export type ListeningSubType = 'response' | 'dialogue_qa' | 'monologue_qa';
 
 export interface VocabNote {
   word: string;
@@ -72,11 +80,19 @@ export interface ListeningScriptLine {
 
 export interface ListeningQuestion extends BaseQuestion {
   part: 'listening';
-  subType: 'response' | 'dialogue_qa' | 'monologue_qa';
+  subType: ListeningSubType;
+  listeningMockNumber?: number;
   script: ListeningScriptLine[];
   questionText?: string;
   choices: string[];
   correctIndex: number;
+}
+
+export interface ListeningMockBundle {
+  mockNumber: number;
+  title: string;
+  subtitle: string;
+  questions: ListeningQuestion[];
 }
 
 export type Question =

@@ -9,6 +9,8 @@ import { RubyProvider } from './context/RubyContext';
 import { SoundProvider } from './context/SoundContext';
 import {
   ALL_QUESTIONS,
+  buildListeningMockQuestions,
+  buildListeningSubTypeQuestions,
   buildMixSessionQuestions,
   buildPartSessionQuestions,
   buildSetSessionQuestions,
@@ -56,6 +58,19 @@ function buildQuestionsForRequest(
   if (req.mode === 'set') {
     return buildSetSessionQuestions(req.setNumber ?? 1, {
       scope: req.setScope ?? 'all',
+      questionStats: state.questionStats,
+    });
+  }
+  if (req.mode === 'listening_mock') {
+    return buildListeningMockQuestions(req.listeningMockNumber ?? 1, {
+      scope: req.listeningMockScope ?? 'all',
+      questionStats: state.questionStats,
+    });
+  }
+  if (req.mode === 'listening_sub') {
+    return buildListeningSubTypeQuestions(req.listeningSubType ?? 'response', {
+      count: req.count,
+      prioritizeWeakOrUnanswered: req.prioritizeWeakOrUnanswered ?? true,
       questionStats: state.questionStats,
     });
   }

@@ -1,4 +1,10 @@
-import type { PartId, Question, QuizMode, StudyState } from '../types/quiz';
+import type {
+  ListeningSubType,
+  PartId,
+  Question,
+  QuizMode,
+  StudyState,
+} from '../types/quiz';
 import { calcAttemptXp, calcSessionBonusXp } from './motivation';
 
 export const DAILY_GOAL_QUESTIONS = 10;
@@ -127,6 +133,29 @@ export interface SetSummary {
   accuracy: number | null;
 }
 
+export interface ListeningMockSummary {
+  mockNumber: number;
+  totalQuestions: number;
+  responseCount: number;
+  dialogueCount: number;
+  monologueCount: number;
+  attemptedUnique: number;
+  masteredUnique: number;
+  weakOrUnansweredCount: number;
+  totalAttempts: number;
+  correctAttempts: number;
+  accuracy: number | null;
+}
+
+export interface ListeningSubTypeSummary {
+  subType: ListeningSubType;
+  totalQuestions: number;
+  attemptedUnique: number;
+  totalAttempts: number;
+  correctAttempts: number;
+  accuracy: number | null;
+}
+
 export interface DailyBarItem {
   dateKey: string;
   label: string;
@@ -147,6 +176,8 @@ export interface StudySummary {
   unansweredCount: number;
   partSummaries: Record<PartId, PartSummary>;
   setSummaries: Record<number, SetSummary>;
+  listeningMockSummaries: Record<number, ListeningMockSummary>;
+  listeningSubTypeSummaries: Record<ListeningSubType, ListeningSubTypeSummary>;
   last7Days: DailyBarItem[];
 }
 
@@ -203,6 +234,33 @@ export function computeStudySummary(
 ): StudySummary {
   const partMap = {} as Record<PartId, PartSummary>;
   const setMap: Record<number, SetSummary> = {};
+  const listeningMockMap: Record<number, ListeningMockSummary> = {};
+  const listeningSubMap: Record<ListeningSubType, ListeningSubTypeSummary> = {
+    response: {
+      subType: 'response',
+      totalQuestions: 0,
+      attemptedUnique: 0,
+      totalAttempts: 0,
+      correctAttempts: 0,
+      accuracy: null,
+    },
+    dialogue_qa: {
+      subType: 'dialogue_qa',
+      totalQuestions: 0,
+      attemptedUnique: 0,
+      totalAttempts: 0,
+      correctAttempts: 0,
+      accuracy: null,
+    },
+    monologue_qa: {
+      subType: 'monologue_qa',
+      totalQuestions: 0,
+      attemptedUnique: 0,
+      totalAttempts: 0,
+      correctAttempts: 0,
+      accuracy: null,
+    },
+  };
 
   for (const part of PART_ORDER) {
     partMap[part] = {
@@ -225,50 +283,100 @@ export function computeStudySummary(
     const summary = partMap[q.part];
     summary.totalQuestions += 1;
 
-    const setNo = q.setNumber ?? 1;
-    if (!setMap[setNo]) {
-      setMap[setNo] = {
-        setNumber: setNo,
-        totalQuestions: 0,
-        readingCount: 0,
-        listeningCount: 0,
-        attemptedUnique: 0,
-        masteredUnique: 0,
-        weakOrUnansweredCount: 0,
-        totalAttempts: 0,
-        correctAttempts: 0,
-        accuracy: null,
-      };
+    let setSummary: SetSummary | undefined;
+    if (typeof q.setNumber === 'number') {
+      const setNo = q.setNumber;
+      if (!setMap[setNo]) {
+        setMap[setNo] = {
+          setNumber: setNo,
+          totalQuestions: 0,
+          readingCount: 0,
+          listeningCount: 0,
+          attemptedUnique: 0,
+          masteredUnique: 0,
+          weakOrUnansweredCount: 0,
+          totalAttempts: 0,
+          correctAttempts: 0,
+          accuracy: null,
+        };
+      }
+      setSummary = setMap[setNo];
+      setSummary.totalQuestions += 1;
+      if (q.part === 'listening') {
+        setSummary.listeningCount += 1;
+      } else {
+        setSummary.readingCount += 1;
+      }
     }
-    const setSummary = setMap[setNo];
-    setSummary.totalQuestions += 1;
+
+    let mockSummary: ListeningMockSummary | undefined;
+    let subSummary: ListeningSubTypeSummary | undefined;
     if (q.part === 'listening') {
-      setSummary.listeningCount += 1;
-    } else {
-      setSummary.readingCount += 1;
+      subSummary = listeningSubMap[q.subType];
+      subSummary.totalQuestions += 1;
+
+      if (typeof q.listeningMockNumber === 'number') {
+        const mockNo = q.listeningMockNumber;
+        if (!listeningMockMap[mockNo]) {
+          listeningMockMap[mockNo] = {
+            mockNumber: mockNo,
+            totalQuestions: 0,
+            responseCount: 0,
+            dialogueCount: 0,
+            monologueCount: 0,
+            attemptedUnique: 0,
+            masteredUnique: 0,
+            weakOrUnansweredCount: 0,
+            totalAttempts: 0,
+            correctAttempts: 0,
+            accuracy: null,
+          };
+        }
+        mockSummary = listeningMockMap[mockNo];
+        mockSummary.totalQuestions += 1;
+        if (q.subType === 'response') mockSummary.responseCount += 1;
+        else if (q.subType === 'dialogue_qa') mockSummary.dialogueCount += 1;
+        else mockSummary.monologueCount += 1;
+      }
     }
 
     const stat = state.questionStats[q.id];
     if (!stat || stat.attempts === 0) {
       unansweredCount += 1;
-      setSummary.weakOrUnansweredCount += 1;
+      if (setSummary) setSummary.weakOrUnansweredCount += 1;
+      if (mockSummary) mockSummary.weakOrUnansweredCount += 1;
       continue;
     }
 
     summary.attemptedUnique += 1;
-    setSummary.attemptedUnique += 1;
+    if (setSummary) setSummary.attemptedUnique += 1;
+    if (mockSummary) mockSummary.attemptedUnique += 1;
+    if (subSummary) subSummary.attemptedUnique += 1;
+
     if (stat.lastCorrect) {
       summary.masteredUnique += 1;
-      setSummary.masteredUnique += 1;
+      if (setSummary) setSummary.masteredUnique += 1;
+      if (mockSummary) mockSummary.masteredUnique += 1;
     } else {
       weakQuestionCount += 1;
-      setSummary.weakOrUnansweredCount += 1;
+      if (setSummary) setSummary.weakOrUnansweredCount += 1;
+      if (mockSummary) mockSummary.weakOrUnansweredCount += 1;
     }
 
     summary.totalAttempts += stat.attempts;
     summary.correctAttempts += stat.correct;
-    setSummary.totalAttempts += stat.attempts;
-    setSummary.correctAttempts += stat.correct;
+    if (setSummary) {
+      setSummary.totalAttempts += stat.attempts;
+      setSummary.correctAttempts += stat.correct;
+    }
+    if (mockSummary) {
+      mockSummary.totalAttempts += stat.attempts;
+      mockSummary.correctAttempts += stat.correct;
+    }
+    if (subSummary) {
+      subSummary.totalAttempts += stat.attempts;
+      subSummary.correctAttempts += stat.correct;
+    }
     totalAttempts += stat.attempts;
     totalCorrect += stat.correct;
   }
@@ -285,6 +393,22 @@ export function computeStudySummary(
     setSummary.accuracy =
       setSummary.totalAttempts > 0
         ? Math.round((setSummary.correctAttempts / setSummary.totalAttempts) * 100)
+        : null;
+  }
+
+  for (const mockSummary of Object.values(listeningMockMap)) {
+    mockSummary.accuracy =
+      mockSummary.totalAttempts > 0
+        ? Math.round(
+            (mockSummary.correctAttempts / mockSummary.totalAttempts) * 100,
+          )
+        : null;
+  }
+
+  for (const subSummary of Object.values(listeningSubMap)) {
+    subSummary.accuracy =
+      subSummary.totalAttempts > 0
+        ? Math.round((subSummary.correctAttempts / subSummary.totalAttempts) * 100)
         : null;
   }
 
@@ -325,6 +449,8 @@ export function computeStudySummary(
     unansweredCount,
     partSummaries: partMap,
     setSummaries: setMap,
+    listeningMockSummaries: listeningMockMap,
+    listeningSubTypeSummaries: listeningSubMap,
     last7Days,
   };
 }

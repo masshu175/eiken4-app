@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_QUESTIONS,
+  buildListeningMockQuestions,
   buildSetSessionQuestions,
   DIALOGUE_QUESTIONS,
+  LISTENING_MOCKS,
   LISTENING_QUESTIONS,
   ORDER_QUESTIONS,
   PASSAGE_MAP,
@@ -104,7 +106,24 @@ describe('Eiken Grade 4 question bank integrity', () => {
     }
   });
 
-  it('ensures every listening question has valid script lines', () => {
+  it('ensures every listening question has valid script lines and 3 full 30-question mocks exist', () => {
+    expect(LISTENING_MOCKS).toHaveLength(3);
+    expect(LISTENING_QUESTIONS.length).toBeGreaterThanOrEqual(152);
+    expect(ALL_QUESTIONS.length).toBeGreaterThanOrEqual(396);
+
+    for (const mock of LISTENING_MOCKS) {
+      expect(mock.questions).toHaveLength(30);
+      expect(
+        buildListeningMockQuestions(mock.mockNumber, { scope: 'response' }),
+      ).toHaveLength(10);
+      expect(
+        buildListeningMockQuestions(mock.mockNumber, { scope: 'dialogue_qa' }),
+      ).toHaveLength(10);
+      expect(
+        buildListeningMockQuestions(mock.mockNumber, { scope: 'monologue_qa' }),
+      ).toHaveLength(10);
+    }
+
     for (const q of LISTENING_QUESTIONS) {
       expect(q.script.length, q.id).toBeGreaterThanOrEqual(1);
       for (const line of q.script) {
